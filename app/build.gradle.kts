@@ -12,8 +12,8 @@ android {
         applicationId = "com.formicarium.app"
         minSdk = 26
         targetSdk = 36
-    versionCode = 15
-    versionName = "2.0.9"
+    versionCode = 16
+    versionName = "2.0.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
@@ -84,6 +84,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:simulation"))
     implementation(project(":core:snapshot"))
+    implementation(project(":designsystem"))
 
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)
