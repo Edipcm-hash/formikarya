@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.formicarium.app.BuildConfig
 import com.formicarium.app.R
@@ -54,7 +55,7 @@ fun SettingsScreen(
     val permissionGranted = notificationGranted
     val requestPermission = onRequestPermission
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding(),
+        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_settings"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -133,7 +134,7 @@ fun SettingsScreen(
                     Text(text(R.string.settings_notifications_permission), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = requestPermission) { Text(text(R.string.settings_notifications_grant)) }
                 } else if (prefs.notificationsEnabled) {
-                    TextButton(onClick = onSendSampleNote) { Text(text(R.string.settings_notifications_test)) }
+                    TextButton(onClick = onSendSampleNote, modifier = Modifier.testTag("sample_note_button")) { Text(text(R.string.settings_notifications_test)) }
                 }
             }
         }
@@ -180,7 +181,7 @@ private fun LanguageChoice(tag: String, label: String, selectedTag: String, onLa
     val selected = tag == selectedTag
     Surface(
         onClick = { onLanguage(tag) },
-        modifier = modifier,
+        modifier = modifier.testTag("language_$tag"),
         shape = RoundedCornerShape(14.dp),
         color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,

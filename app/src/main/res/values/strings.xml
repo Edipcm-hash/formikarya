@@ -12,7 +12,6 @@
     <string name="catching_up_title">Time is flowing back in</string>
     <string name="catching_up_body">The world kept living while you were away. Catching up…</string>
     <string name="catch_up_progress">%1$d / %2$d ticks</string>
-    <string name="recovered_notice">The previous record could not be read, so this world was started fresh.</string>
     <string name="error_title">The soil would not open</string>
     <string name="error_retry">Try again</string>
 
@@ -25,13 +24,7 @@
     <string name="legend_honeydew">Honeydew</string>
     <string name="legend_prey">Prey</string>
     <string name="rate_label">Observation speed</string>
-    <string name="rate_1">1×</string>
-    <string name="rate_60">60×</string>
-    <string name="rate_3600">3600×</string>
 
-    <string name="status_active">Living</string>
-    <string name="status_orphaned">Orphaned</string>
-    <string name="status_collapsed">Collapsed</string>
     <string name="colony_population">Adults</string>
     <string name="colony_brood">Brood</string>
     <string name="colony_food_days">Food</string>
@@ -40,7 +33,6 @@
     <string name="colony_days_short">%1$sd</string>
     <string name="colony_maturity">Toward a mature colony</string>
     <string name="colony_queens">%1$d queens</string>
-    <string name="colony_territory_value">%1$s</string>
     <string name="colony_open">Open colony</string>
 
     <string name="back">Back</string>
@@ -48,7 +40,6 @@
     <string name="detail_nest_hint">Drag to explore · pinch to zoom</string>
     <string name="detail_nest_reset">Fit to screen</string>
     <string name="detail_nest_zoom">%1$s×</string>
-    <string name="detail_vitals">How the colony feels</string>
     <string name="detail_roles">Who lives here</string>
     <string name="detail_brood">Brood</string>
     <string name="detail_population_title">Population over time</string>
@@ -67,8 +58,6 @@
     <string name="detail_collapsed_banner">The nest is silent. This colony has ended.</string>
     <string name="detail_infection_banner">%1$s outbreak · load %2$d%%</string>
     <string name="detail_no_observed">No traced individuals right now.</string>
-    <string name="detail_seed_count">%1$d</string>
-    <string name="detail_open_species">Species sheet</string>
     <string name="detail_back_label">Field notes</string>
 
     <string name="vital_health">Health</string>
@@ -86,8 +75,6 @@
     <string name="metric_soldiers">Soldiers</string>
     <string name="metric_scouts">Scouts</string>
     <string name="metric_nurses">Nurses</string>
-    <string name="metric_food_days">Stored food</string>
-    <string name="metric_food_wde">%1$s WDE</string>
 
     <string name="timeline_title">The colony diary</string>
     <string name="timeline_subtitle">Births, quarrels, droughts and small discoveries.</string>
@@ -100,19 +87,16 @@
     <string name="species_trivia_title">A small note from the field</string>
     <string name="species_trivia_source">Source: %1$s</string>
     <string name="species_trivia_next">Another note</string>
-    <string name="species_fact_sheet">%1$s</string>
     <string name="species_workers_life">Worker life</string>
     <string name="species_queen_life">Queen life</string>
     <string name="species_development">Egg to worker</string>
     <string name="species_colony_size">Mature colony</string>
-    <string name="species_diet">Diet</string>
     <string name="species_soldiers">Soldier caste</string>
     <string name="species_flight">Nuptial flight</string>
     <string name="species_nest_depth">Nest depth</string>
     <string name="species_temperature">Temperature</string>
     <string name="species_humidity">Humidity</string>
     <string name="species_aggression">Temper</string>
-    <string name="species_strategy">Foraging style</string>
     <string name="species_diapause">Winter rest</string>
     <string name="species_confidence">Data confidence</string>
     <string name="species_values_years">%1$s years</string>
@@ -150,8 +134,6 @@
     <string name="settings_about_license">Simulation and app code: MIT. Ant facts: GBIF Backbone Taxonomy (CC BY 4.0) and the cited species notes.</string>
     <string name="settings_seed">World seed</string>
     <string name="settings_tick">Simulation tick</string>
-    <string name="settings_tick_value">%1$s</string>
-    <string name="settings_language_changed">Language updated.</string>
 
     <!-- Event titles -->
     <string name="event_founded_title">A colony is founded</string>
@@ -197,6 +179,4 @@
     <string name="notif_observer_text">The world keeps turning while you are away.</string>
     <string name="notif_trivia_title">A small note from the ant world</string>
     <string name="notif_trivia_source">Source: %1$s</string>
-    <string name="notif_trivia_channel_prefix">Formikarya · note</string>
-    <string name="permission_notifications_denied">Without permission, small notes stay quiet.</string>
 </resources>

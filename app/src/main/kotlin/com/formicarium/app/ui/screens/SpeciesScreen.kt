@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.formicarium.app.R
@@ -64,7 +65,7 @@ fun SpeciesScreen(triviaRepository: TriviaRepository, modifier: Modifier = Modif
     }
     var noteOffset by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding(),
+        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_species"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -105,7 +106,7 @@ private fun TriviaCard(
     onNext: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("trivia_card"),
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -156,7 +157,7 @@ private fun TriviaCard(
 @Composable
 private fun SpeciesSheet(profile: SpeciesProfile, index: Int, language: AppLanguage) {
     val accent = speciesAccent(index)
-    SoftCard {
+    SoftCard(modifier = Modifier.testTag("species_card")) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
                 modifier = Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.16f)),

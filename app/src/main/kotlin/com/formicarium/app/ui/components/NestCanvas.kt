@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.formicarium.app.R
 import com.formicarium.app.ui.LocalAppLanguage
@@ -76,6 +77,7 @@ fun NestViewer(colony: Colony, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(26.dp))
             .background(SoilDeep)
             .clipToBounds()
+            .testTag("nest_viewer")
             .pointerInput(colony.id) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     val oldScale = scale

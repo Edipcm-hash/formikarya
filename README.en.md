@@ -6,10 +6,10 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#architecture)
-[![Tests](https://img.shields.io/badge/tests-67%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
+[![Tests](https://img.shields.io/badge/tests-76%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md)
+[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report (Turkish)](docs/qa-v1.0.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
@@ -56,11 +56,20 @@
 .\gradlew.bat test :core:data:testDebugUnitTest
 BUILD SUCCESSFUL
 
-67 tests, 0 failed, 0 skipped
-  :core:domain      44 tests — model, species catalog, calendar, physiology, nest, pheromones, disease, combat
-  :core:simulation  20 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch
-  :core:data         3 tests — binary codec, exact round-trip, restored state produces the same future, corrupt input rejected
+76 tests, 0 failed, 0 skipped (67 JVM + 9 Android instrumentation)
+  JVM
+    :core:domain      44 tests — model, species catalog, calendar, physiology, nest, pheromones, disease, combat
+    :core:simulation  20 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch
+    :core:data         3 tests — binary codec, exact round-trip, same-future restoration, corrupt input rejected
+  Android instrumentation (API 36 emulator)
+    :app               5 tests — Garden, speed controls, colony detail + NestViewer, Timeline, Species/trivia, TR↔EN, sample-note button
+    :core:data         4 tests — Room checkpoint + journal, advancing a day, corrupt-snapshot recovery, wipe
+
+Android lint (app debug + app release + core:data): 0 errors.
+  app: 25 warnings; data: 8 warnings (dependency-update hints, plural suggestions, one icon-folder note)
 ```
+
+Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [docs/qa-v1.0.md](docs/qa-v1.0.md) (Turkish).
 
 **Verified on an emulator (Android 16, 1080×2340):** debug APK install; Garden, Timeline, Species, Settings and colony detail; real nest-grid rendering; instant TR↔EN switching; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after a 25-second `force-stop` wait.
 

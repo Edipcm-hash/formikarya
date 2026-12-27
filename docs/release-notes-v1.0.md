@@ -17,9 +17,10 @@ Formikarya'nın ilk sürümü: altı gerçek karınca türünün müdahalesiz, g
 
 **Doğrulama**
 
-- 67 JVM testi, 0 hata: 44 domain + 20 simülasyon + 3 veri kodeği.
+- 76 otomatik test, 0 hata: 67 JVM (44 domain + 20 simülasyon + 3 veri kodeği) + 9 Android instrumentasyon testi (5 Compose UI + 4 Room/Repository).
+- Android lint (app debug/release + core:data): 0 hata.
 - Android 16 emülatör (1080×2340): kurulum, tüm ekranlar, TR↔EN, yuva kesiti, Room snapshot, servis, iki bildirim kanalı, örnek not ve `force-stop` sonrası offline yakalama doğrulandı.
-- Sürüm APK'sı imzalıdır; SHA-256: `658b4307bcc1b111409489f980c6840647f277eab452d12414bc7dbbdfb61779`
+- Sürüm APK'sı imzalıdır; SHA-256: `3a06f300a5d9e3d604391c76adef665e28ad0324f6878d5c114e47a126bea08f`
 - İmza sertifikası SHA-256: `e25f61afec803c332fdfa085d7295fca140de2756fea12c62c9d835f6233a7f4`
 
 **Bilinen eksikler**
@@ -47,9 +48,10 @@ The first release of Formikarya: an intervention-free, real-time colony simulati
 
 **Verification**
 
-- 67 JVM tests, 0 failures: 44 domain + 20 simulation + 3 data codec tests.
+- 76 automated tests, 0 failures: 67 JVM (44 domain + 20 simulation + 3 data codec) + 9 Android instrumentation tests (5 Compose UI + 4 Room/Repository).
+- Android lint (app debug/release + core:data): 0 errors.
 - Android 16 emulator (1080×2340): install, all screens, TR↔EN, nest rendering, Room snapshot, service, both notification channels, sample note and offline catch-up after `force-stop`.
-- Release APK is signed. SHA-256: `658b4307bcc1b111409489f980c6840647f277eab452d12414bc7dbbdfb61779`
+- Release APK is signed. SHA-256: `3a06f300a5d9e3d604391c76adef665e28ad0324f6878d5c114e47a126bea08f`
 - Signing certificate SHA-256: `e25f61afec803c332fdfa085d7295fca140de2756fea12c62c9d835f6233a7f4`
 
 **Known gaps**

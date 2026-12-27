@@ -1,6 +1,7 @@
 package com.formicarium.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -29,6 +30,7 @@ import com.formicarium.app.ui.LocalAppLanguage
 import com.formicarium.app.ui.theme.FormikaryaTheme
 import java.util.Locale
 
+@SuppressLint("InlinedApi") // POST_NOTIFICATIONS sabiti yalnızca API 33+ kontrolleri altında kullanılıyor.
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         (application as FormikaryaApplication).container.notificationPermissionGranted.value = granted

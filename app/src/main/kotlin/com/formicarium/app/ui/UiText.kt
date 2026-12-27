@@ -233,7 +233,7 @@ fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, wo
         }
         EventType.BROOD_EMERGED -> {
             title = res.getString(R.string.event_brood_title)
-            desc = res.getString(R.string.event_brood_desc, name, intArg("count"), intArg("workers"), intArg("soldiers"))
+            desc = res.getString(R.string.event_brood_desc, name, intArg("count"))
         }
         EventType.RESOURCE_DEPLETED -> {
             title = res.getString(R.string.event_depleted_title)

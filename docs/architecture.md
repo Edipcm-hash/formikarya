@@ -140,7 +140,7 @@ Bu bir tam delta motoru değildir: olay/tarihçe jurnali delta akışıdır, ana
 
 ## 9. Test ve cihaz doğrulaması
 
-* **67 JVM testi, 0 hata**: 44 domain + 20 simülasyon + 3 veri kodeği testi. Komut: `.\gradlew.bat test :core:data:testDebugUnitTest`.
+* **76 otomatik test, 0 hata**: 67 JVM (44 domain + 20 simülasyon + 3 veri kodeği) + 9 Android instrumentasyon testi (5 Compose UI + 4 Room/Repository). Komutlar: `.\gradlew.bat test :core:data:testDebugUnitTest`; `.\gradlew.bat :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest`. Android lint (app debug/release + core:data): **0 hata** (25 + 8 uyarı; bağımlılık/çoğul/ikon notu).
 * Kapsam: tür kataloğu, takvim/mevsim/hava, fizyoloji, kuluçka, besin, feromon, yuva mikroiklimi/kazı, hastalık, savaş, adaptif roller, kraliçe ölümü/çöküş, 180 günlük uzun koşu, determinizm, offline batch eşdeğerliği, taşınan `carry`, ikili kodeğin tam tur ve “aynı gelecek” testi, kesik/bozuk kayıt reddi.
 * **Emülatör (Android 16, 1080×2340, x86_64)**: debug APK kuruldu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar, koloni detayı, yuva kesiti, TR dil geçişi, örnek bildirim, foreground servis, Room snapshot'ı (tick/seed/CRC) ve 25 sn'lik force-stop sonrası offline yakalama doğrulandı.
 * **Doğrulanmayanlar (dürüstçe)**: Pixel 10 Pro XL'de 60 FPS render ve pil tüketimi ölçülmedi; emülatörde pinch-zoom jesti otomatik sürücüyle test edilmedi (kod derleniyor, sıfırlama düğmesi mevcut); 8 saatlik 3600× çevrimdışı yakalamanın cihaz süresi ölçülmedi; widget/fotoğraf modu yok; bilimsel kalibrasyon tamamlanmadı.

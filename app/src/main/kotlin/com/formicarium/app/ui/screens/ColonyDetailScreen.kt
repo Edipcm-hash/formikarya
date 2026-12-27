@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.formicarium.app.R
@@ -95,13 +96,13 @@ fun ColonyDetailScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+        modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("screen_detail"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(42.dp).testTag("detail_back")) {
                     Icon(Icons.Rounded.ArrowBack, contentDescription = text(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
                 }
                 Spacer(Modifier.width(4.dp))

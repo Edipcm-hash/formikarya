@@ -6,7 +6,6 @@
         <item name="android:statusBarColor">@color/soil_deep</item>
         <item name="android:navigationBarColor">@color/paper</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:colorAccent">@color/moss</item>
         <item name="android:fontFamily">sans</item>
     </style>

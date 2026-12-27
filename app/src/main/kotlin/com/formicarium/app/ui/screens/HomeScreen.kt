@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,7 +88,7 @@ fun HomeScreen(
     val calendar = remember(world.tick) { CalendarRules.at(world.tick) }
     val alive = world.colonies.count { it.alive }
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding(),
+        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_home"),
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -211,7 +212,7 @@ private fun HeroHeader(
                     val selected = entry == rate
                     Surface(
                         onClick = { onRate(entry) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag("rate_${entry.name}"),
                         shape = RoundedCornerShape(14.dp),
                         color = if (selected) Amber else Color.Transparent,
                         contentColor = if (selected) Ink else PaperLight.copy(alpha = 0.72f),
@@ -265,7 +266,7 @@ private fun ColonyCard(
     val foodDays = colony.foodTotalWde() / demand
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().testTag("colony_card"),
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,

@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,6 +102,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                 MainTab.entries.forEach { tab ->
                                     val selected = tab == selectedTab
                                     NavigationBarItem(
+                                        modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
                                         selected = selected,
                                         onClick = { selectedTab = tab },
                                         icon = { Icon(tab.icon, contentDescription = null) },

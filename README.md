@@ -6,10 +6,10 @@
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#mimari)
-[![Tests](https://img.shields.io/badge/tests-67%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
+[![Tests](https://img.shields.io/badge/tests-76%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md)
+[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu](docs/qa-v1.0.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
@@ -56,11 +56,20 @@
 .\gradlew.bat test :core:data:testDebugUnitTest
 BUILD SUCCESSFUL
 
-67 test, 0 başarısız, 0 atlandı
-  :core:domain      44 test   — model, tür kataloğu, takvim, fizyoloji, yuva, feromon, hastalık, savaş
-  :core:simulation  20 test   — motor, kuluçka akışı, kraliçe ölümü/çöküş, savaş, açlık, 180 günlük koşu, offline batch
-  :core:data         3 test   — ikili kodek, tam tur eşitliği, geri yüklenen durumun aynı geleceği üretmesi, bozuk kayıt reddi
+76 test, 0 başarısız, 0 atlandı (67 JVM + 9 Android instrumentasyon)
+  JVM
+    :core:domain      44 test   — model, tür kataloğu, takvim, fizyoloji, yuva, feromon, hastalık, savaş
+    :core:simulation  20 test   — motor, kuluçka akışı, kraliçe ölümü/çöküş, savaş, açlık, 180 günlük koşu, offline batch
+    :core:data         3 test   — ikili kodek, tam tur eşitliği, aynı geleceği üretme, bozuk kayıt reddi
+  Android instrumentasyon (emülatör API 36)
+    :app               5 test   — Bahçe, hız kontrolleri, koloni detayı + NestViewer, Zaman Çizelgesi, Türler/trivia, TR↔EN, örnek not düğmesi
+    :core:data         4 test   — Room checkpoint + jurnal, gün ilerletme, bozuk snapshot kurtarma, temizleme
+
+Android lint (app debug + app release + core:data): 0 hata.
+  app: 25 uyarı; data: 8 uyarı (yalnızca bağımlılık güncelleme önerileri, çoğul önerileri ve bir ikon klasörü notu)
 ```
+
+Ayrıntılı QA matrisi, bulunan/düzeltilen hatalar ve release APK'sının emülatördeki offline yakalama kanıtı: [docs/qa-v1.0.md](docs/qa-v1.0.md).
 
 **Emülatörde doğrulananlar (Android 16, 1080×2340):** debug APK kurulumu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar ve koloni detayı; gerçek yuva kesitinin çizilmesi; TR↔EN anında dil geçişi; Room checkpoint'inin yazılması (tick, tohum, CRC); foreground service ve iki bildirim kanalı; “örnek not” bildirimi; `force-stop` sonrası 25 saniyelik beklemenin ardından offline yakalama ile zamanın doğru ilerlemesi.
 
