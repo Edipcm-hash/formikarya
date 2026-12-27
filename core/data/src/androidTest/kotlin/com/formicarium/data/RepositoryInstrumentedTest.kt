@@ -46,8 +46,8 @@ class RepositoryInstrumentedTest {
         val fresh = repository.loadOrCreate()
         assertTrue(fresh.wasNew)
         assertFalse(fresh.saveRecoveredFromCorruption)
-        assertEquals(6, fresh.state.world.colonies.size)
-        assertEquals(6, fresh.state.world.events.count { it.type.name == "COLONY_FOUNDED" })
+        assertEquals(24, fresh.state.world.colonies.size)
+        assertEquals(24, fresh.state.world.events.count { it.type.name == "COLONY_FOUNDED" })
 
         val second = repository.loadOrCreate()
         assertFalse(second.wasNew)
@@ -62,7 +62,7 @@ class RepositoryInstrumentedTest {
         assertTrue(snapshot.payload.isNotEmpty())
         assertTrue(snapshot.checksumCrc32.isNotBlank())
 
-        assertTrue(repository.eventCount() >= 6)
+        assertTrue(repository.eventCount() >= 24)
         for (colony in fresh.state.world.colonies) {
             assertTrue(repository.history(colony.id).isNotEmpty())
         }
@@ -78,7 +78,7 @@ class RepositoryInstrumentedTest {
         repository.checkpoint(state, now)
         val eventsAfterDay = repository.eventCount()
         val historyAfterDay = repository.history(state.world.colonies.first().id).size
-        assertTrue(eventsAfterDay >= 6)
+        assertTrue(eventsAfterDay >= 24)
         assertTrue(historyAfterDay >= 2)
 
         // Aynı durumun ikinci kez yazılması olayları çoğaltmamalı; tarihçe satırı REPLACE edilmeli.
@@ -110,7 +110,7 @@ class RepositoryInstrumentedTest {
         assertTrue(recovered.wasNew)
         assertTrue(recovered.saveRecoveredFromCorruption)
         assertEquals(0L, recovered.state.tick)
-        assertEquals(6, recovered.state.world.colonies.size)
+        assertEquals(24, recovered.state.world.colonies.size)
         val newSnapshot = database.simulationDao().snapshot()!!
         assertEquals(0L, newSnapshot.tick)
         assertTrue(newSnapshot.payload.size > 5)
