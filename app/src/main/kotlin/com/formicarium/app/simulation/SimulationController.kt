@@ -88,6 +88,7 @@ class SimulationController(
     private var lastCheckpointNanos: Long = 0L
     private var loopJob: Job? = null
     private var initialized = false
+    private var appVisible = true
 
     private val _uiState = MutableStateFlow(AppUiState())
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
@@ -107,10 +108,35 @@ class SimulationController(
         scope.launch {
             preferences.data.collect { if (it.rate != currentRate) currentRate = it.rate }
         }
+        startLoop()
+    }
+
+    private fun startLoop() {
+        loopJob?.cancel()
+        lastLoopNanos = System.nanoTime()
         loopJob = scope.launch {
             while (isActive) {
                 delay(50L)
                 advanceRealtime()
+            }
+        }
+    }
+
+    /**
+     * v2.0 pil/yaşam döngüsü: uygulama arka plana geçince tick döngüsü durur ve anlık checkpoint
+     * alınır. Öne döndüğünde kayıttan catch-up çalışır; “sen yokken” dünyası aynen ilerler.
+     */
+    fun setAppVisible(visible: Boolean) {
+        if (appVisible == visible) return
+        appVisible = visible
+        if (!visible) {
+            loopJob?.cancel()
+            loopJob = null
+            requestCheckpoint()
+        } else {
+            scope.launch {
+                loadAndCatchUp()
+                startLoop()
             }
         }
     }

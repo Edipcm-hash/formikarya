@@ -31,6 +31,8 @@ class FormikaryaViewModel(application: Application) : AndroidViewModel(applicati
         container.appScope.launch { container.preferences.setSafeObservation(enabled) }
     }
 
+    fun setAppVisible(visible: Boolean) = container.controller.setAppVisible(visible)
+
     fun retry() = container.controller.retry()
     fun dismissOfflineSummary() = container.controller.dismissOfflineSummary()
     fun offerFood(kind: FoodKind, x: Int, y: Int, amountWde: Double) =
