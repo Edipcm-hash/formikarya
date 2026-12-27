@@ -1351,6 +1351,10 @@ private fun DrawScope.drawWorld(
     nightFactor: Float,
     cameraScale: Float,
 ) {
+    // v2.0 render LOD: 24 kolonili sahnede uzak bakışta ayrıntılı yuva/territory çizimi
+    // yalnız seçili yuvada kalır; diğerleri hafif bir yuva glifine iner. Yaklaşınca
+    // (cameraScale >= 1.1) tüm yuvalar normal ayrıntısına döner.
+    val farLod = scene.colonies.size > 8 && cameraScale < 1.1f
     if (pheromoneBitmap != null) {
         // v2.0: 60×40 gerçek pheromone grid'inden üretilen ısı haritası, saha koordinatına ölçeklenir.
         drawImage(
@@ -1372,6 +1376,15 @@ private fun DrawScope.drawWorld(
         val radius = LiveWorldGeometry.territoryRadius[colony.siteIndex]
         val focused = colony.id == selectedColonyId
         val path = territoryPath(cx, cy, radius, colony.index * 2.31f + 0.5f)
+        if (farLod && !focused) {
+            drawPath(path = path, color = palette.glow.copy(alpha = 0.055f))
+            drawPath(
+                path = path,
+                color = palette.glow.copy(alpha = 0.24f),
+                style = Stroke(width = 1.2f, cap = StrokeCap.Round),
+            )
+            continue
+        }
         drawPath(
             path = path,
             brush = Brush.radialGradient(
@@ -1401,6 +1414,19 @@ private fun DrawScope.drawWorld(
     for (colony in scene.colonies) {
         val placement = placements[colony.id] ?: continue
         val layer = nestLayers[colony.id] ?: continue
+        if (farLod && colony.id != selectedColonyId) {
+            val palette = livePalette(colony.index)
+            val cx = LiveWorldGeometry.siteX[colony.siteIndex]
+            val cy = LiveWorldGeometry.siteY[colony.siteIndex] + 70f
+            // Uzak LOD: ağır yuva bitmap'i yerine iki hafif halka ve giriş noktası.
+            drawCircle(color = palette.glow.copy(alpha = 0.07f), radius = 74f, center = Offset(cx, cy))
+            drawCircle(
+                color = palette.glow.copy(alpha = 0.42f), radius = 42f, center = Offset(cx, cy),
+                style = Stroke(width = 2.4f, cap = StrokeCap.Round),
+            )
+            drawCircle(color = palette.glow.copy(alpha = 0.72f), radius = 7f, center = Offset(cx, cy - 2f))
+            continue
+        }
         // Her yuvanın arkasında tür renginde çok hafif bir ısı halesi
         drawCircle(
             brush = Brush.radialGradient(
