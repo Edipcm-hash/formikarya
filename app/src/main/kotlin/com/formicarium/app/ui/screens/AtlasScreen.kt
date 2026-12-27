@@ -1,6 +1,7 @@
 package com.formicarium.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +38,8 @@ import com.formicarium.app.ui.LocalAppLanguage
 import com.formicarium.app.ui.formatNumber
 import com.formicarium.app.ui.text
 import com.formicarium.app.ui.theme.speciesAccent
+import com.formicarium.app.ui.theme.LocalFormikaryaSizing
+import com.formicarium.app.ui.theme.LocalFormikaryaSpacing
 import com.formicarium.domain.model.SpeciesId
 import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.species.SpeciesCatalog
@@ -114,19 +119,52 @@ private fun ColoniesAtlas(
 ) {
     val context = LocalContext.current
     val sorted = world.colonies.sortedWith(compareBy<com.formicarium.domain.model.Colony> { !it.alive }.thenByDescending { it.counts.adults })
-    LazyColumn(
-        modifier = modifier.fillMaxWidth().testTag("atlas_colonies_list"),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        itemsIndexed(sorted, key = { _, colony -> colony.id }) { _, colony ->
+    val spacing = LocalFormikaryaSpacing.current
+    val sizing = LocalFormikaryaSizing.current
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth >= sizing.twoColumnBreakpoint) {
+            // Tablet / landscape: iki kolonlu okunaklı Atlas ızgarası.
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxWidth().testTag("atlas_colonies_list"),
+                contentPadding = PaddingValues(start = spacing.screen, end = spacing.screen, top = spacing.large, bottom = spacing.section),
+                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                items(count = sorted.size, key = { index -> sorted[index].id }) { index ->
+                    AtlasColonyCard(sorted[index], world, language, context, onColony)
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().testTag("atlas_colonies_list"),
+                contentPadding = PaddingValues(start = spacing.screen, end = spacing.screen, top = spacing.large, bottom = spacing.section),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium),
+            ) {
+                itemsIndexed(sorted, key = { _, colony -> colony.id }) { _, colony ->
+                    AtlasColonyCard(colony, world, language, context, onColony)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AtlasColonyCard(
+    colony: com.formicarium.domain.model.Colony,
+    world: WorldState,
+    language: com.formicarium.app.i18n.AppLanguage,
+    context: android.content.Context,
+    onColony: (Long) -> Unit,
+) {
+            val sizing = LocalFormikaryaSizing.current
             val index = SpeciesId.entries.indexOf(colony.profile.id).coerceAtLeast(0)
             val worldIndex = world.colonies.indexOf(colony)
             val accent = speciesAccent(index)
             val common = if (language == com.formicarium.app.i18n.AppLanguage.TR) colony.profile.commonNameTr else colony.profile.commonNameEn
             Surface(
                 onClick = { onColony(colony.id) },
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(sizing.cardCorner),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth().testTag("atlas_colony_${colony.id}"),
             ) {
@@ -157,8 +195,6 @@ private fun ColoniesAtlas(
                     }
                 }
             }
-        }
-    }
 }
 
 @Composable

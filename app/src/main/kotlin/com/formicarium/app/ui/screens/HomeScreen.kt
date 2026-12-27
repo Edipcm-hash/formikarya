@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -68,6 +69,7 @@ import com.formicarium.app.ui.theme.PaperLight
 import com.formicarium.app.ui.theme.SoilDeep
 import com.formicarium.app.ui.theme.SoilMid
 import com.formicarium.app.ui.theme.speciesAccent
+import com.formicarium.app.ui.theme.LocalFormikaryaSizing
 import com.formicarium.app.ui.weatherLabel
 import com.formicarium.domain.model.Colony
 import com.formicarium.domain.model.ColonyStatus
@@ -89,8 +91,10 @@ fun HomeScreen(
     val language = LocalAppLanguage.current
     val calendar = remember(world.tick) { CalendarRules.at(world.tick) }
     val alive = world.colonies.count { it.alive }
+    val sizing = LocalFormikaryaSizing.current
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_home"),
+        modifier = Modifier.widthIn(max = sizing.readingMaxWidth).fillMaxSize().statusBarsPadding().testTag("screen_home"),
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -158,6 +162,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 26.dp),
             )
         }
+    }
     }
 }
 

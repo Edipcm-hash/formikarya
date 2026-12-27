@@ -121,7 +121,7 @@ fun FormikaryaTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = FormikaryaTypography,
         shapes = FormikaryaShapes,
-        content = content,
+        content = { FormikaryaTokenProvider(content) },
     )
 }
 
