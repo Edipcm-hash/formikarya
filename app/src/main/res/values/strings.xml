@@ -228,4 +228,16 @@
     <string name="live_feed_done">%1$s dropped — the colony will find it</string>
     <string name="live_sound_on">Cricket ambience on</string>
     <string name="live_sound_off">Cricket ambience muted</string>
+    <string name="event_weather_title">Weather shifts</string>
+    <string name="event_weather_desc">The field turns to %1$s.</string>
+    <string name="event_diapause_entered_title">Dormancy begins</string>
+    <string name="event_diapause_entered_desc">%1$s withdraws into winter dormancy.</string>
+    <string name="event_diapause_exited_title">Dormancy ends</string>
+    <string name="event_diapause_exited_desc">%1$s wakes from winter dormancy.</string>
+    <string name="event_aphid_title">Aphid garden</string>
+    <string name="event_aphid_desc">%1$s tends a new aphid garden.</string>
+    <string name="event_succession_title">A new queen</string>
+    <string name="event_succession_desc">%1$s has a new queen.</string>
+    <string name="event_spoiled_title">Food spoils</string>
+    <string name="event_spoiled_desc">A %1$s offering has spoiled on the surface.</string>
 </resources>

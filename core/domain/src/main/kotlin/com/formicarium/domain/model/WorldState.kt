@@ -27,6 +27,12 @@ data class EnvironmentState(
     var humidityPercent: Double = 60.0,
     var rainfallMm: Double = 0.0,
     var weather: Weather = Weather.CLEAR,
+    /** v2.0: hava geçişi için son darbe; WeatherEngine tarafından yönetilir. */
+    var previousWeather: Weather = Weather.CLEAR,
+    var weatherRemainingTicks: Int = 0,
+    var weatherTransitionTick: Long = -1L,
+    /** 0..1 yüzey nemi; yağmur/kuraklıkta değişir, besin yenilenmesini etkiler. */
+    var surfaceHumidity: Double = 0.5,
     var daylightHours: Double = 12.0,
     var dailyMeanTemperatureC: Double = 15.0,
     var dailyMeanHumidityPercent: Double = 60.0,
@@ -47,6 +53,8 @@ class WorldState(
     var nextEntityId: Long = 1,
     var lastDayIndex: Long = -1,
     var lastSimYear: Int = 1,
+    /** v2.0: dünya seviyesindeki yaprak biti düğümleri; sahiplik Long koloni kimliğidir. */
+    val aphidPatches: MutableList<AphidPatch> = mutableListOf(),
 ) {
     fun newId(): Long = nextEntityId++
 

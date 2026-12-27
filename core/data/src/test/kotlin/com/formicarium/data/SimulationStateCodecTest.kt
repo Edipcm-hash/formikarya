@@ -82,4 +82,39 @@ class SimulationStateCodecTest {
         }
         assertTrue(failed)
     }
+
+    @Test
+    fun `v3 kayit yeni ekosistem alanlarini korur`() {
+        assertEquals(3, SimulationStateCodec.VERSION)
+        val original = sampleState()
+        val c = original.world.colonies.first()
+        c.isInDiapause = true
+        c.diapauseCounter = 17
+        c.diapauseEnteredTick = 999L
+        c.alateCount = 23
+        c.nuptialFlightsThisSeason = 1
+        c.orphanDays = 4
+        c.orphanTargetDays = 6
+        original.world.aphidPatches.add(
+            com.formicarium.domain.model.AphidPatch(
+                id = 987654L, x = 4.5f, y = 9.25f, ownerColonyId = c.id,
+                honeydewPerTick = 0.02f, guardWorkerCount = 2, foundedTick = 321L,
+            ),
+        )
+        original.world.ground.patches.first().expiresAtTick = 123456L
+        val decoded = SimulationStateCodec.decode(SimulationStateCodec.encode(original))
+        val dc = decoded.world.colonies.first()
+        assertTrue(dc.isInDiapause)
+        assertEquals(17, dc.diapauseCounter)
+        assertEquals(999L, dc.diapauseEnteredTick)
+        assertEquals(23, dc.alateCount)
+        assertEquals(1, dc.nuptialFlightsThisSeason)
+        assertEquals(4, dc.orphanDays)
+        assertEquals(6, dc.orphanTargetDays)
+        assertEquals(original.world.aphidPatches, decoded.world.aphidPatches)
+        assertEquals(123456L, decoded.world.ground.patches.first().expiresAtTick)
+        assertEquals(original.world.environment.previousWeather, decoded.world.environment.previousWeather)
+        assertEquals(original.world.environment.surfaceHumidity, decoded.world.environment.surfaceHumidity, 0.0)
+        assertEquals(original.world.environment.weatherRemainingTicks, decoded.world.environment.weatherRemainingTicks)
+    }
 }

@@ -14,10 +14,10 @@ object EnvironmentRules {
     fun transitionWeather(season: Season, rng: RandomSource): Weather {
         val roll = rng.nextDouble()
         val cumulative = when (season) {
-            Season.SPRING -> doubleArrayOf(0.38, 0.65, 0.92, 0.95, 1.0, 1.0)      // CLEAR, CLOUDY, RAIN, HEATWAVE, COLD_SNAP, SNOW
-            Season.SUMMER -> doubleArrayOf(0.50, 0.68, 0.80, 0.98, 1.0, 1.0)
-            Season.AUTUMN -> doubleArrayOf(0.30, 0.60, 0.90, 0.92, 0.99, 1.0)
-            Season.WINTER -> doubleArrayOf(0.20, 0.50, 0.66, 0.66, 0.86, 1.0)
+            Season.SPRING -> doubleArrayOf(0.38, 0.65, 0.92, 0.95, 1.0, 1.0, 1.0)      // + v2 DROUGHT
+            Season.SUMMER -> doubleArrayOf(0.50, 0.68, 0.80, 0.98, 1.0, 1.0, 1.0)
+            Season.AUTUMN -> doubleArrayOf(0.30, 0.60, 0.90, 0.92, 0.99, 1.0, 1.0)
+            Season.WINTER -> doubleArrayOf(0.20, 0.50, 0.66, 0.66, 0.86, 1.0, 1.0)
         }
         val order = Weather.entries
         for (i in order.indices) if (roll < cumulative[i]) return order[i]
@@ -32,7 +32,8 @@ object EnvironmentRules {
         env.year = calendar.year
         env.season = calendar.season
         env.daylightHours = calendar.daylightHours
-        env.weather = transitionWeather(calendar.season, rng)
+        // v2.0: hava artık WeatherEngine tarafından ayrı RNG akışıyla yönetiliyor.
+        // Günlük hedef değerler burada o anki hava durumuna göre üretilir.
         // Yıllık ortalama 14 °C, genlik 9 °C; en sıcak günler yaklaşık 19 Temmuz'a denk gelir.
         // Mevsim geçişleri ayrık sıçramalar değil, sürekli bir sıcaklık eğrisi izler.
         val seasonalMean = 14.0 + 9.0 * kotlin.math.cos(2.0 * PI * (calendar.dayOfYear - 200) / 365.0)
@@ -43,6 +44,7 @@ object EnvironmentRules {
             Weather.HEATWAVE -> 6.0
             Weather.COLD_SNAP -> -8.0
             Weather.SNOW -> -4.0
+            Weather.DROUGHT -> 4.5
         }
         env.dailyMeanTemperatureC = seasonalMean + weatherOffset + (rng.nextDouble() - 0.5) * 5.0
         val seasonalHumidity = when (calendar.season) {
@@ -58,11 +60,13 @@ object EnvironmentRules {
             Weather.HEATWAVE -> -15.0
             Weather.COLD_SNAP -> 2.0
             Weather.SNOW -> 8.0
+            Weather.DROUGHT -> -18.0
         }
         env.dailyMeanHumidityPercent = (seasonalHumidity + weatherHumidity + (rng.nextDouble() - 0.5) * 10.0).coerceIn(25.0, 98.0)
         env.rainfallMm = when (env.weather) {
             Weather.RAIN -> 3.0 + rng.nextDouble() * 18.0
             Weather.SNOW -> 1.0 + rng.nextDouble() * 5.0
+            Weather.DROUGHT -> 0.0
             else -> 0.0
         }
         applyHour(env, calendar)
@@ -92,6 +96,7 @@ object EnvironmentRules {
             Weather.COLD_SNAP -> -1.5
             Weather.SNOW -> -0.8
             Weather.RAIN -> 0.2
+            Weather.DROUGHT -> 0.9
             else -> 0.0
         }
         env.deepSoilTemperatureC = (deepSeasonal + weatherDeepShift).coerceIn(0.5, 30.0)
@@ -105,6 +110,7 @@ object EnvironmentRules {
         Weather.HEATWAVE -> 0.55
         Weather.COLD_SNAP -> 0.35
         Weather.SNOW -> 0.15
+        Weather.DROUGHT -> 0.8
     }
 
     /** Toprak yüzeyi nemi için yağış katkısı; günlük besin yenilenmesini etkiler. */
@@ -115,5 +121,6 @@ object EnvironmentRules {
         Weather.HEATWAVE -> 0.55
         Weather.COLD_SNAP -> 0.6
         Weather.SNOW -> 0.45
+        Weather.DROUGHT -> 0.5
     }
 }

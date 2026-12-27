@@ -151,11 +151,11 @@ fun causeLabel(cause: String, language: AppLanguage): String {
 fun weatherLabel(weather: com.formicarium.domain.model.Weather, language: AppLanguage): String = if (language == AppLanguage.TR) when (weather) {
     com.formicarium.domain.model.Weather.CLEAR -> "Açık"; com.formicarium.domain.model.Weather.CLOUDY -> "Bulutlu"
     com.formicarium.domain.model.Weather.RAIN -> "Yağmurlu"; com.formicarium.domain.model.Weather.HEATWAVE -> "Sıcak hava dalgası"
-    com.formicarium.domain.model.Weather.COLD_SNAP -> "Soğuk hava"; com.formicarium.domain.model.Weather.SNOW -> "Kar"
+    com.formicarium.domain.model.Weather.COLD_SNAP -> "Soğuk hava"; com.formicarium.domain.model.Weather.SNOW -> "Kar"; com.formicarium.domain.model.Weather.DROUGHT -> "Kuraklık"
 } else when (weather) {
     com.formicarium.domain.model.Weather.CLEAR -> "Clear"; com.formicarium.domain.model.Weather.CLOUDY -> "Cloudy"
     com.formicarium.domain.model.Weather.RAIN -> "Rain"; com.formicarium.domain.model.Weather.HEATWAVE -> "Heatwave"
-    com.formicarium.domain.model.Weather.COLD_SNAP -> "Cold snap"; com.formicarium.domain.model.Weather.SNOW -> "Snow"
+    com.formicarium.domain.model.Weather.COLD_SNAP -> "Cold snap"; com.formicarium.domain.model.Weather.SNOW -> "Snow"; com.formicarium.domain.model.Weather.DROUGHT -> "Drought"
 }
 
 fun confidenceLabel(level: com.formicarium.domain.model.DataConfidence, language: AppLanguage): String = when (language) {
@@ -268,6 +268,33 @@ fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, wo
         EventType.TRUCE_SIGNED -> {
             title = res.getString(R.string.event_truce_title)
             desc = res.getString(R.string.event_truce_desc, name, colonyName(event.otherColonyId), intArg("days"))
+        }
+        EventType.WEATHER_CHANGED -> {
+            title = res.getString(R.string.event_weather_title)
+            val to = runCatching { com.formicarium.domain.model.Weather.valueOf(event.data["to"].orEmpty()) }
+                .getOrDefault(com.formicarium.domain.model.Weather.CLEAR)
+            desc = res.getString(R.string.event_weather_desc, weatherLabel(to, language))
+        }
+        EventType.DIAPAUSE_ENTERED -> {
+            title = res.getString(R.string.event_diapause_entered_title)
+            desc = res.getString(R.string.event_diapause_entered_desc, name)
+        }
+        EventType.DIAPAUSE_EXITED -> {
+            title = res.getString(R.string.event_diapause_exited_title)
+            desc = res.getString(R.string.event_diapause_exited_desc, name)
+        }
+        EventType.APHID_FARM_ESTABLISHED -> {
+            title = res.getString(R.string.event_aphid_title)
+            desc = res.getString(R.string.event_aphid_desc, name)
+        }
+        EventType.SUCCESSION_QUEEN -> {
+            title = res.getString(R.string.event_succession_title)
+            desc = res.getString(R.string.event_succession_desc, name)
+        }
+        EventType.FOOD_SPOILED -> {
+            title = res.getString(R.string.event_spoiled_title)
+            val kind = runCatching { FoodKind.valueOf(event.data["kind"].orEmpty()) }.getOrDefault(FoodKind.SEEDS)
+            desc = res.getString(R.string.event_spoiled_desc, foodKindLabel(kind, language))
         }
     }
     return title to desc

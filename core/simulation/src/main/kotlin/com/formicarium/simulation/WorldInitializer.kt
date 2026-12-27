@@ -250,6 +250,9 @@ object WorldInitializer {
                         amountWde = capacity * 0.86,
                         capacityWde = capacity,
                         regenerationPerDay = rng.nextDoubleInRange(spec.regenMin, spec.regenMax),
+                        expiresAtTick = com.formicarium.domain.model.FoodSpoilage.expiresAt(
+                            spec.kind, com.formicarium.domain.model.Weather.CLEAR, 0L,
+                        ),
                     ),
                 )
             }

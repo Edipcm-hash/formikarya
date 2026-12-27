@@ -53,7 +53,7 @@ enum class ChamberType {
 /** Besin stokları "işçi-günü eşdeğeri" (WDE) birimindedir: 1.0 WDE, bir işçinin bir günlük enerji ihtiyacıdır. */
 enum class FoodKind { HONEYDEW, PREY, SEEDS, FUNGUS }
 
-enum class Weather { CLEAR, CLOUDY, RAIN, HEATWAVE, COLD_SNAP, SNOW }
+enum class Weather { CLEAR, CLOUDY, RAIN, HEATWAVE, COLD_SNAP, SNOW, DROUGHT }
 
 enum class InfectionType { NONE, FUNGAL, MITE }
 
@@ -80,7 +80,41 @@ enum class EventType {
     BORDER_SKIRMISH,
     /** v1.3: savaşın ardından ilan edilen geçici ateşkes. */
     TRUCE_SIGNED,
+    /** v2.0: hava rejimi değişti (ayrı hava RNG akışından). */
+    WEATHER_CHANGED,
+    DIAPAUSE_ENTERED,
+    DIAPAUSE_EXITED,
+    /** v2.0: Lasius/Formica yaprak biti çiftliği kurdu. */
+    APHID_FARM_ESTABLISHED,
+    /** v2.0: bir alate kraliçe oldu. */
+    SUCCESSION_QUEEN,
+    /** v2.0: bir yem yaması bozuldu. */
+    FOOD_SPOILED,
 }
+
+/** v2.0 — zaman çizelgesi filtreleri için olay kategorileri. SimEvent'ten türetilir, ayrıca saklanmaz. */
+enum class EventCategory {
+    WEATHER, DIAPAUSE, NUPTIAL_FLIGHT, APHID, SUCCESSION,
+    BORDER, WAR, TRUCE, QUEEN, COLONY, FOOD, DISEASE, OTHER,
+}
+
+val EventType.category: EventCategory
+    get() = when (this) {
+        EventType.WEATHER_CHANGED -> EventCategory.WEATHER
+        EventType.DIAPAUSE_ENTERED, EventType.DIAPAUSE_EXITED -> EventCategory.DIAPAUSE
+        EventType.NUPTIAL_FLIGHT -> EventCategory.NUPTIAL_FLIGHT
+        EventType.APHID_FARM_ESTABLISHED -> EventCategory.APHID
+        EventType.SUCCESSION_QUEEN -> EventCategory.SUCCESSION
+        EventType.FIRST_CONTACT, EventType.BORDER_SKIRMISH -> EventCategory.BORDER
+        EventType.BATTLE, EventType.WAR_STARTED, EventType.WAR_ENDED, EventType.QUEEN_DUEL -> EventCategory.WAR
+        EventType.TRUCE_SIGNED -> EventCategory.TRUCE
+        EventType.QUEEN_DIED -> EventCategory.QUEEN
+        EventType.COLONY_FOUNDED, EventType.COLONY_COLLAPSED, EventType.ORPHAN_DECLINE,
+        EventType.EXCAVATION, EventType.BROOD_EMERGED, EventType.DAY_MILESTONE -> EventCategory.COLONY
+        EventType.STARVATION, EventType.RESOURCE_DEPLETED, EventType.FOOD_SPOILED -> EventCategory.FOOD
+        EventType.DISEASE_OUTBREAK, EventType.DISEASE_RECOVERED -> EventCategory.DISEASE
+        else -> EventCategory.OTHER
+    }
 
 enum class EventImportance { INFO, NOTABLE, CRITICAL }
 

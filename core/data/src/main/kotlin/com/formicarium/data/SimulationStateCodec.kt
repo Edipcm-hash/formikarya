@@ -1,6 +1,7 @@
 package com.formicarium.data
 
 import com.formicarium.domain.model.Ant
+import com.formicarium.domain.model.AphidPatch
 import com.formicarium.domain.model.AntRole
 import com.formicarium.domain.model.AntTask
 import com.formicarium.domain.model.BroodCohort
@@ -55,8 +56,11 @@ import java.util.zip.GZIPOutputStream
  */
 object SimulationStateCodec {
     const val MAGIC = 0x464D4301
-    /** v2 (Formikarya 1.3): Rivalry'ye sınır sürtüşmesi/ateşkes/yağma alanları eklendi. */
-    const val VERSION = 2
+    /**
+     * v3 (Formikarya 2.0): hava rejimi alanları, diapause, alate/nuptial, veraset sayaçları,
+     * yem son kullanma tick'i ve dünya seviyesinde yaprak biti düğümleri. v1/v2 okunur.
+     */
+    const val VERSION = 3
 
     fun encode(state: SimulationState): ByteArray {
         val raw = ByteArrayOutputStream(64 * 1024)
@@ -102,6 +106,13 @@ object SimulationStateCodec {
         for (c in w.colonies) writeColony(out, c)
         out.writeInt(w.events.size)
         for (e in w.events) writeEvent(out, e)
+        // v3: dünya seviyesindeki aphid düğümleri.
+        out.writeInt(w.aphidPatches.size)
+        for (a in w.aphidPatches) {
+            out.writeLong(a.id); out.writeFloat(a.x); out.writeFloat(a.y)
+            out.writeLong(a.ownerColonyId); out.writeFloat(a.honeydewPerTick)
+            out.writeInt(a.guardWorkerCount); out.writeLong(a.foundedTick)
+        }
     }
 
     private fun writeConfig(out: DataOutputStream, c: WorldConfig) {
@@ -118,6 +129,9 @@ object SimulationStateCodec {
         out.writeDouble(e.humidityPercent); out.writeDouble(e.rainfallMm)
         out.writeEnum(e.weather)
         out.writeDouble(e.daylightHours); out.writeDouble(e.dailyMeanTemperatureC); out.writeDouble(e.dailyMeanHumidityPercent)
+        // v3 hava rejimi
+        out.writeEnum(e.previousWeather); out.writeInt(e.weatherRemainingTicks)
+        out.writeLong(e.weatherTransitionTick); out.writeDouble(e.surfaceHumidity)
     }
 
     private fun writeGround(out: DataOutputStream, g: ForagingGround) {
@@ -127,6 +141,7 @@ object SimulationStateCodec {
             out.writeLong(p.id); out.writeEnum(p.kind)
             out.writeInt(p.position.x); out.writeInt(p.position.y)
             out.writeDouble(p.amountWde); out.writeDouble(p.capacityWde); out.writeDouble(p.regenerationPerDay)
+            out.writeLong(p.expiresAtTick)
         }
         out.writeFloatMatrix(g.influence)
         val harvesters = g.snapshotHarvesters()
@@ -244,6 +259,10 @@ object SimulationStateCodec {
         out.writeInt(c.lastNuptialFlightYear)
         out.writeBoolean(c.alive); out.writeNullableLong(c.orphanedTick); out.writeNullableLong(c.collapsedTick)
         out.writeLong(c.lastDayProcessed)
+        // v3: veraset, diapause ve nuptial flight alanları
+        out.writeInt(c.orphanDays); out.writeInt(c.orphanTargetDays); out.writeBoolean(c.successionQueenReady)
+        out.writeBoolean(c.isInDiapause); out.writeInt(c.diapauseCounter); out.writeLong(c.diapauseEnteredTick)
+        out.writeInt(c.alateCount); out.writeInt(c.nuptialFlightsThisSeason)
     }
 
     private fun writeEvent(out: DataOutputStream, e: SimEvent) {
@@ -272,17 +291,32 @@ object SimulationStateCodec {
         val lastDay = input.readLong()
         val lastYear = input.readInt()
         val config = readConfig(input)
-        val env = readEnvironment(input)
-        val ground = readGround(input)
+        val env = readEnvironment(input, version)
+        val ground = readGround(input, version)
         val colonyCount = input.readInt()
         val colonies = ArrayList<Colony>(colonyCount)
         repeat(colonyCount) { colonies.add(readColony(input, version)) }
         val eventCount = input.readInt()
         val events = ArrayList<SimEvent>(eventCount)
         repeat(eventCount) { events.add(readEvent(input)) }
+        val aphidPatches = if (version >= 3) {
+            val count = input.readInt()
+            val list = ArrayList<AphidPatch>(count)
+            repeat(count) {
+                list.add(
+                    AphidPatch(
+                        id = input.readLong(), x = input.readFloat(), y = input.readFloat(),
+                        ownerColonyId = input.readLong(), honeydewPerTick = input.readFloat(),
+                        guardWorkerCount = input.readInt(), foundedTick = input.readLong(),
+                    ),
+                )
+            }
+            list
+        } else emptyList()
         val world = WorldState(
             seed = seed, config = config, environment = env, colonies = colonies, ground = ground,
             events = events, tick = tick, nextEntityId = nextId, lastDayIndex = lastDay, lastSimYear = lastYear,
+            aphidPatches = aphidPatches.toMutableList(),
         )
         // v1.2: eski kayıtlarda altı türün yuvaları aynı temel plandaydı. İstatistikleri
         // silmeden türlere özgü mimariye yükselt (güncel yuvalar için no-op).
@@ -297,24 +331,39 @@ object SimulationStateCodec {
         historyCapacity = i.readInt(), worldWidthCells = i.readInt(), worldHeightCells = i.readInt(),
     )
 
-    private fun readEnvironment(i: DataInputStream) = EnvironmentState(
-        dayOfYear = i.readInt(), year = i.readInt(), hourOfDay = i.readInt(),
-        season = i.readEnum<Season>(), airTemperatureC = i.readDouble(), deepSoilTemperatureC = i.readDouble(),
-        humidityPercent = i.readDouble(), rainfallMm = i.readDouble(), weather = i.readEnum<Weather>(),
-        daylightHours = i.readDouble(), dailyMeanTemperatureC = i.readDouble(), dailyMeanHumidityPercent = i.readDouble(),
-    )
+    private fun readEnvironment(i: DataInputStream, version: Int): EnvironmentState {
+        val env = EnvironmentState(
+            dayOfYear = i.readInt(), year = i.readInt(), hourOfDay = i.readInt(),
+            season = i.readEnum<Season>(), airTemperatureC = i.readDouble(), deepSoilTemperatureC = i.readDouble(),
+            humidityPercent = i.readDouble(), rainfallMm = i.readDouble(), weather = i.readEnum<Weather>(),
+            daylightHours = i.readDouble(), dailyMeanTemperatureC = i.readDouble(), dailyMeanHumidityPercent = i.readDouble(),
+        )
+        if (version >= 3) {
+            env.previousWeather = i.readEnum<Weather>()
+            env.weatherRemainingTicks = i.readInt()
+            env.weatherTransitionTick = i.readLong()
+            env.surfaceHumidity = i.readDouble()
+        } else {
+            // v1/v2: eski hava durumu korunur; ayrı rejim ilk tick'te güvenle başlar.
+            env.previousWeather = env.weather
+            env.weatherRemainingTicks = 0
+            env.weatherTransitionTick = -1L
+            env.surfaceHumidity = (env.humidityPercent / 100.0).coerceIn(0.0, 1.0)
+        }
+        return env
+    }
 
-    private fun readGround(i: DataInputStream): ForagingGround {
+    private fun readGround(i: DataInputStream, version: Int): ForagingGround {
         val width = i.readInt(); val height = i.readInt()
         val patchCount = i.readInt()
         val patches = ArrayList<FoodPatch>(patchCount)
         repeat(patchCount) {
-            patches.add(
-                FoodPatch(
-                    id = i.readLong(), kind = i.readEnum<FoodKind>(), position = FieldPoint(i.readInt(), i.readInt()),
-                    amountWde = i.readDouble(), capacityWde = i.readDouble(), regenerationPerDay = i.readDouble(),
-                ),
+            val patch = FoodPatch(
+                id = i.readLong(), kind = i.readEnum<FoodKind>(), position = FieldPoint(i.readInt(), i.readInt()),
+                amountWde = i.readDouble(), capacityWde = i.readDouble(), regenerationPerDay = i.readDouble(),
             )
+            if (version >= 3) patch.expiresAtTick = i.readLong()
+            patches.add(patch)
         }
         val influence = i.readFloatMatrix()
         val ground = ForagingGround(width, height, patches, influence.size)
@@ -442,6 +491,26 @@ object SimulationStateCodec {
         colony.orphanedTick = i.readNullableLong()
         colony.collapsedTick = i.readNullableLong()
         colony.lastDayProcessed = i.readLong()
+        if (version >= 3) {
+            colony.orphanDays = i.readInt()
+            colony.orphanTargetDays = i.readInt()
+            colony.successionQueenReady = i.readBoolean()
+            colony.isInDiapause = i.readBoolean()
+            colony.diapauseCounter = i.readInt()
+            colony.diapauseEnteredTick = i.readLong()
+            colony.alateCount = i.readInt()
+            colony.nuptialFlightsThisSeason = i.readInt()
+        } else {
+            // v1/v2 kayıtları yeni ekosistem alanları olmadan güvenle devam eder.
+            colony.orphanDays = 0
+            colony.orphanTargetDays = 0
+            colony.successionQueenReady = false
+            colony.isInDiapause = false
+            colony.diapauseCounter = 0
+            colony.diapauseEnteredTick = -1L
+            colony.alateCount = 0
+            colony.nuptialFlightsThisSeason = 0
+        }
         return colony
     }
 

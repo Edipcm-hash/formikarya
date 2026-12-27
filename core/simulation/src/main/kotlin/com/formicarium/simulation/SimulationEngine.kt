@@ -1,6 +1,7 @@
 package com.formicarium.simulation
 
 import com.formicarium.domain.model.Ant
+import com.formicarium.domain.model.AntTask
 import com.formicarium.domain.model.AntRole
 import com.formicarium.domain.model.BroodCohort
 import com.formicarium.domain.model.BroodStage
@@ -13,6 +14,9 @@ import com.formicarium.domain.model.EventType
 import com.formicarium.domain.model.FoodKind
 import com.formicarium.domain.model.FoodOffering
 import com.formicarium.domain.model.FoodPatch
+import com.formicarium.domain.model.FoodSpoilage
+import com.formicarium.domain.model.AphidPatch
+import com.formicarium.domain.model.GridPoint
 import com.formicarium.domain.model.FieldPoint
 import com.formicarium.domain.model.Rivalry
 import com.formicarium.domain.model.Season
@@ -72,9 +76,22 @@ class SimulationEngine {
         } else {
             EnvironmentRules.applyHour(world.environment, calendar)
         }
+        WeatherEngine.advance(world.environment, world.tick, world.seed, calendar)?.let { change ->
+            emit(
+                world, EventType.WEATHER_CHANGED, EventImportance.INFO,
+                data = mapOf("from" to change.from.name, "to" to change.to.name),
+            )
+        }
 
         for (colony in world.colonies) {
             if (colony.alive) tickColony(world, colony, calendar, rng)
+        }
+        // v2.0 — yaprak biti çiftliklerinden sürekli bal özü akışı (işçi nöbetçiyse).
+        for (aphid in world.aphidPatches) {
+            if (aphid.guardWorkerCount > 0 && aphid.honeydewPerTick > 0f) {
+                val owner = world.colony(aphid.ownerColonyId) ?: continue
+                if (owner.alive) owner.food.add(FoodKind.HONEYDEW, aphid.honeydewPerTick.toDouble())
+            }
         }
         if (newDay) dailyWorld(world, calendar, rng)
         return SimulationState(world, rng.state, state.carrySimSeconds)
@@ -100,8 +117,283 @@ class SimulationEngine {
                     amountWde = amount,
                     capacityWde = amount,
                     regenerationPerDay = 0.0,
+                    expiresAtTick = FoodSpoilage.expiresAt(offering.kind, world.environment.weather, world.tick),
                 ),
             )
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // v2.0 — ekosistem mekanikleri (diapause, veraset, nuptial, aphid, bozulma)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Diapause: türün faaliyet tabanının 6 °C altındaki günlük ortalama sıcaklık 240 tick
+     * sürerse girer; taban + 2 °C üstünde çıkar. Arada kalan bant histerezistir.
+     */
+    private fun updateDiapause(world: WorldState, colony: Colony, calendar: com.formicarium.domain.rules.SimCalendar) {
+        if (!colony.alive) return
+        val profile = colony.profile
+        if (!profile.diapauseRequired) return
+        val threshold = profile.temperatureRangeC.min - 6.0
+        val mean = world.environment.dailyMeanTemperatureC
+        when {
+            mean < threshold -> {
+                if (!colony.isInDiapause) {
+                    colony.diapauseCounter += 1
+                    if (colony.diapauseCounter >= DIAPAUSE_REQUIRED_TICKS) {
+                        colony.isInDiapause = true
+                        colony.diapauseEnteredTick = world.tick
+                        colony.pendingEggs = 0.0
+                        emit(world, EventType.DIAPAUSE_ENTERED, EventImportance.NOTABLE, colony.id)
+                    }
+                }
+            }
+            mean > threshold + 2.0 -> {
+                if (colony.isInDiapause) {
+                    colony.isInDiapause = false
+                    colony.diapauseCounter = 0
+                    colony.diapauseEnteredTick = -1L
+                    releaseDiapauseTruce(world, colony)
+                    emit(world, EventType.DIAPAUSE_EXITED, EventImportance.NOTABLE, colony.id)
+                } else {
+                    colony.diapauseCounter = 0
+                }
+            }
+            // min..min+2 arasında: ne giriş ne çıkış; mevcut durum ve sayaç korunur.
+        }
+        if (colony.isInDiapause) enforceDiapauseTruce(world, colony)
+    }
+
+    private fun enforceDiapauseTruce(world: WorldState, colony: Colony) {
+        val days = 180L
+        for ((otherId, r) in colony.rivals) {
+            val other = world.colony(otherId) ?: continue
+            val ro = other.rivals[colony.id] ?: continue
+            if (r.activeWar || ro.activeWar) {
+                r.activeWar = false
+                ro.activeWar = false
+                val until = world.tick + days * SimulationTiming.TICKS_PER_DAY
+                r.truceUntilTick = maxOf(r.truceUntilTick, until)
+                ro.truceUntilTick = maxOf(ro.truceUntilTick, until)
+                r.lastContactTick = world.tick
+                ro.lastContactTick = world.tick
+                emit(
+                    world, EventType.WAR_ENDED, EventImportance.NOTABLE, colony.id,
+                    otherColonyId = other.id, data = mapOf("reason" to "diapause"),
+                )
+                emit(
+                    world, EventType.TRUCE_SIGNED, EventImportance.NOTABLE, colony.id,
+                    otherColonyId = other.id, data = mapOf("days" to days.toString(), "reason" to "diapause"),
+                )
+            } else if (r.truceUntilTick - world.tick > days * SimulationTiming.TICKS_PER_DAY / 2) {
+                // Diapause'ta başka bir yolla oluşan uzun ateşkesi sürdür.
+                val until = world.tick + days * SimulationTiming.TICKS_PER_DAY
+                r.truceUntilTick = maxOf(r.truceUntilTick, until)
+                ro.truceUntilTick = maxOf(ro.truceUntilTick, until)
+            }
+        }
+    }
+
+    private fun releaseDiapauseTruce(world: WorldState, colony: Colony) {
+        val maxReasonable = 4L * SimulationTiming.TICKS_PER_DAY
+        for ((otherId, r) in colony.rivals) {
+            if (r.truceUntilTick - world.tick > 30L * SimulationTiming.TICKS_PER_DAY) {
+                val until = world.tick + maxReasonable
+                r.truceUntilTick = until
+                world.colony(otherId)?.rivals?.get(colony.id)?.truceUntilTick = until
+            }
+        }
+    }
+
+    /** v2.0 — kraliçe ölümünden sonra alate/kraliçe veraseti veya koloni çöküşü. */
+    private fun advanceOrphanSuccession(world: WorldState, colony: Colony, rng: SplitMix64) {
+        if (!colony.alive) return
+        if (colony.counts.queens > 0) {
+            colony.orphanedTick = null
+            colony.orphanDays = 0
+            colony.orphanTargetDays = 0
+            colony.successionQueenReady = false
+            return
+        }
+        val start = colony.orphanedTick ?: run {
+            colony.orphanedTick = world.tick
+            colony.orphanDays = 0
+            0L
+        }
+        val elapsedDays = ((world.tick - start) / SimulationTiming.TICKS_PER_DAY).toInt()
+        colony.orphanDays = elapsedDays
+        if (colony.orphanTargetDays <= 0) colony.orphanTargetDays = rng.nextIntInRange(3..7)
+        if (elapsedDays < colony.orphanTargetDays) return
+        if (colony.alateCount > 0) {
+            val queenCell = colony.nest.representativeCell(ChamberType.QUEEN_CHAMBER)
+                ?: GridPoint(colony.nest.width / 2, colony.nest.height / 2)
+            colony.ants.add(
+                Ant(
+                    id = world.newId(), colonyId = colony.id, role = AntRole.QUEEN,
+                    ageDays = 0.0, energy = 0.9, task = AntTask.QUEEN, position = queenCell,
+                    health = 0.9, carriedLoad = null, fieldPosition = null, representative = false,
+                ),
+            )
+            colony.counts.add(AntRole.QUEEN, 1)
+            colony.alateCount = (colony.alateCount - 1).coerceAtLeast(0)
+            colony.orphanedTick = null
+            colony.orphanDays = 0
+            colony.orphanTargetDays = 0
+            colony.successionQueenReady = false
+            colony.morale = (colony.morale + 0.10).coerceAtMost(1.0)
+            emit(
+                world, EventType.SUCCESSION_QUEEN, EventImportance.NOTABLE, colony.id,
+                data = mapOf("days" to elapsedDays.toString()),
+            )
+        } else {
+            val threshold = maxOf(80, (colony.traits.maturePopulationTarget * 0.05).toInt())
+            if (colony.counts.adults < threshold || elapsedDays >= ORPHAN_MAX_DAYS) {
+                colony.alive = false
+                colony.collapsedTick = world.tick
+                colony.territoryShare = 0.0
+                emit(world, EventType.COLONY_COLLAPSED, EventImportance.CRITICAL, colony.id)
+            } else {
+                emit(
+                    world, EventType.ORPHAN_DECLINE, EventImportance.INFO, colony.id,
+                    data = mapOf("days" to elapsedDays.toString(), "maxDays" to ORPHAN_MAX_DAYS.toString()),
+                )
+                // Yetimlik uzar; en fazla 14 güne kadar birkaç günlük yeni bir bekleme.
+                colony.orphanTargetDays = minOf(ORPHAN_MAX_DAYS, elapsedDays + rng.nextIntInRange(2..4))
+            }
+        }
+    }
+
+    /**
+     * Alate birikimi ve yağmur sonrası nuptial flight. Eski “ayın 1'i” kuralının yerine geçer;
+     * aynı uçuş mevsiminde en fazla 2 uçuş yapılır.
+     */
+    private fun advanceAlatesAndNuptial(
+        world: WorldState, colony: Colony, calendar: com.formicarium.domain.rules.SimCalendar, rng: SplitMix64,
+    ) {
+        val profile = colony.profile
+        val flightMonths = profile.nuptialFlightMonths
+        val flightMonth = calendar.month in flightMonths
+        if (calendar.dayOfMonth == 1 && calendar.month == flightMonths.first) colony.nuptialFlightsThisSeason = 0
+        if (!flightMonth || colony.isInDiapause || colony.counts.queens <= 0) return
+        val matureEnough = colony.counts.nonQueenWorkforce >= (colony.traits.maturePopulationTarget * 0.05).toInt().coerceAtLeast(80)
+        val targetAlates = (colony.counts.workers * 0.05).toInt()
+        if (matureEnough && colony.nuptialFlightsThisSeason < 2 && colony.alateCount < targetAlates) {
+            val add = ceil((targetAlates - colony.alateCount) / 7.0).toInt().coerceAtLeast(1)
+            colony.alateCount = minOf(targetAlates, colony.alateCount + add)
+        }
+        val env = world.environment
+        val afterRain = env.previousWeather == Weather.RAIN && env.weather == Weather.CLEAR &&
+            env.surfaceHumidity > 0.75 && world.tick - env.weatherTransitionTick in 0 until 24
+        val proteinReserve = colony.food.prey + colony.food.fungus
+        if (afterRain && matureEnough && colony.nuptialFlightsThisSeason < 2 &&
+            colony.alateCount > 0 && proteinReserve >= 40.0
+        ) {
+            val released = colony.alateCount
+            colony.alateCount = 0
+            colony.nuptialFlightsThisSeason += 1
+            colony.lastNuptialFlightYear = calendar.year
+            colony.stress = (colony.stress - 0.10).coerceAtLeast(0.0)
+            emit(
+                world, EventType.NUPTIAL_FLIGHT, EventImportance.NOTABLE, colony.id,
+                data = mapOf("month" to calendar.month.toString(), "alates" to released.toString()),
+            )
+        }
+    }
+
+    private fun manageAphidFarms(world: WorldState, calendar: com.formicarium.domain.rules.SimCalendar, rng: SplitMix64) {
+        val inSeason = calendar.month in 3..8
+        val eligible = setOf(SpeciesId.LASIUS_NIGER, SpeciesId.FORMICA_RUFA)
+        if (!inSeason) {
+            world.aphidPatches.clear()
+        } else {
+            for (colony in world.colonies) {
+                if (!colony.alive || colony.profile.id !in eligible || colony.isInDiapause) continue
+                val owned = world.aphidPatches.count { it.ownerColonyId == colony.id }
+                if (owned >= 2 || colony.counts.workers < 60) continue
+                val angle = rng.nextDouble() * 2.0 * Math.PI
+                val distance = rng.nextDoubleInRange(20.0, 40.0)
+                val x = (colony.entrance.x + kotlin.math.cos(angle) * distance).toFloat().coerceIn(0f, (world.config.fieldWidth - 1).toFloat())
+                val y = (colony.entrance.y + kotlin.math.sin(angle) * distance).toFloat().coerceIn(0f, (world.config.fieldHeight - 1).toFloat())
+                val guarded = if (colony.counts.workers >= 80) 1 else 0
+                world.aphidPatches.add(
+                    AphidPatch(
+                        id = world.newId(), x = x, y = y, ownerColonyId = colony.id,
+                        honeydewPerTick = if (guarded > 0) APHID_HONEYDEW_PER_TICK else 0f,
+                        guardWorkerCount = guarded, foundedTick = world.tick,
+                    ),
+                )
+                emit(
+                    world, EventType.APHID_FARM_ESTABLISHED, EventImportance.NOTABLE, colony.id,
+                    data = mapOf("x" to x.toInt().toString(), "y" to y.toInt().toString()),
+                )
+            }
+        }
+        val iterator = world.aphidPatches.iterator()
+        while (iterator.hasNext()) {
+            val patch = iterator.next()
+            val owner = world.colony(patch.ownerColonyId)
+            if (owner == null || !owner.alive || owner.isInDiapause || !inSeason) {
+                iterator.remove()
+                continue
+            }
+            patch.guardWorkerCount = if (owner.counts.workers >= 50) 1 else 0
+            patch.honeydewPerTick = if (patch.guardWorkerCount > 0) APHID_HONEYDEW_PER_TICK else 0f
+        }
+    }
+
+    /**
+     * v2.0 — yaprak biti bahçesine girişinden 20 birim içinde rakip bir yuva varsa mevcut sınır
+     * sürtüşmesi mekanizması tetiklenir. Gerçek devriye bireyi konumu yerine saha girişi
+     * yakınlığı kullanılan bilinçli bir model soyutlamasıdır.
+     */
+    private fun resolveAphidBorderConflicts(world: WorldState, rng: SplitMix64) {
+        for (aphid in world.aphidPatches.toList()) {
+            val owner = world.colony(aphid.ownerColonyId) ?: continue
+            if (!owner.alive || owner.isInDiapause) continue
+            val rival = world.colonies
+                .filter { it.alive && it.id != owner.id && !it.isInDiapause }
+                .map { it to hypot((it.entrance.x - aphid.x).toDouble(), (it.entrance.y - aphid.y).toDouble()) }
+                .filter { it.second <= 20.0 }
+                .minByOrNull { it.second }?.first ?: continue
+            val ra = owner.rivalryWith(rival.id)
+            val rb = rival.rivalryWith(owner.id)
+            if (ra.activeWar || rb.activeWar) continue
+            if (world.tick - ra.lastSkirmishTick < SKIRMISH_COOLDOWN_TICKS) continue
+            if (ra.firstContactTick < 0) {
+                ra.firstContactTick = world.tick
+                rb.firstContactTick = world.tick
+                ra.lastContactTick = world.tick
+                rb.lastContactTick = world.tick
+                emit(world, EventType.FIRST_CONTACT, EventImportance.INFO, owner.id, otherColonyId = rival.id)
+            }
+            ra.hostility = (ra.hostility + 0.030).coerceIn(0.0, 1.0)
+            rb.hostility = (rb.hostility + 0.030).coerceIn(0.0, 1.0)
+            resolveBorderSkirmish(world, owner, rival, rng)
+        }
+    }
+
+    private fun spoilExpiredFood(world: WorldState) {
+        val now = world.tick
+        val expired = world.ground.patches.filter { it.expiresAtTick <= now }.toList()
+        for (patch in expired) {
+            if (patch.amountWde > 0.001) {
+                patch.amountWde = 0.0
+                emit(
+                    world, EventType.FOOD_SPOILED, EventImportance.INFO,
+                    data = mapOf("kind" to patch.kind.name, "patchId" to patch.id.toString()),
+                )
+            }
+            if (patch.regenerationPerDay <= 0.0) world.ground.removePatch(patch.id)
+        }
+    }
+
+    private fun refreshNaturalPatchExpiry(world: WorldState) {
+        val now = world.tick
+        for (patch in world.ground.patches) {
+            if (patch.regenerationPerDay > 0.0 && patch.amountWde > 0.001 && patch.expiresAtTick <= now) {
+                patch.expiresAtTick = FoodSpoilage.expiresAt(patch.kind, world.environment.weather, now)
+            }
         }
     }
 
@@ -113,10 +405,14 @@ class SimulationEngine {
         val dtDays = SimulationTiming.TICK_SECONDS / SimulationTiming.SECONDS_PER_DAY.toDouble()
         val calendarNow = calendar
 
+        updateDiapause(world, colony, calendarNow)
         // Yumurtlama hedefi tick başına birikimli olarak toplanır; gün sonunda kohorta dönüşür.
-        colony.pendingEggs += ColonyBiology.eggProductionTargetPerDay(colony, world.environment, calendarNow) * dtDays
-
-        forageTick(world, colony, calendarNow, dtDays)
+        if (colony.isInDiapause) {
+            colony.pendingEggs = 0.0
+        } else {
+            colony.pendingEggs += ColonyBiology.eggProductionTargetPerDay(colony, world.environment, calendarNow) * dtDays
+            forageTick(world, colony, calendarNow, dtDays)
+        }
         consumeTick(world, colony, calendarNow, dtDays)
         developBrood(world, colony, calendarNow, dtDays, rng)
         clampColonyFood(colony)
@@ -190,7 +486,8 @@ class SimulationEngine {
     ) {
         // Kış diapause'ında metabolizma belirgin şekilde yavaşlar; depo tüketimi de aynı oranda düşer.
         val diapause = ColonyBiology.diapauseFactor(colony.profile, world.environment, calendar)
-        val metabolicFactor = 0.08 + 0.92 * diapause
+        val winterRest = if (colony.isInDiapause) 0.2 else 1.0
+        val metabolicFactor = (0.08 + 0.92 * diapause) * winterRest
         val energyNeed = ColonyBiology.energyDemandPerDay(colony) * dtDays * metabolicFactor
         val proteinNeed = ColonyBiology.proteinDemandPerDay(colony) * dtDays * metabolicFactor
         var proteinTaken = 0.0
@@ -339,7 +636,7 @@ class SimulationEngine {
         for ((a, b, patchId) in world.ground.dailySharedPatches()) {
             val ca = world.colony(a) ?: continue
             val cb = world.colony(b) ?: continue
-            if (!ca.alive || !cb.alive) continue
+            if (!ca.alive || !cb.alive || ca.isInDiapause || cb.isInDiapause) continue
             val pressure = (ca.profile.aggressionLevel + cb.profile.aggressionLevel) / 20.0
             val rA = ca.rivalryWith(cb.id)
             val rB = cb.rivalryWith(ca.id)
@@ -350,12 +647,14 @@ class SimulationEngine {
 
         // 2) Koloni içi günlük fizyoloji
         for (colony in world.colonies) if (colony.alive) dailyColony(world, colony, calendar, rng)
+        manageAphidFarms(world, calendar, rng)
 
         // 3) v1.3: barış zamanı komşuluk etkileşimleri — sınır sürtüşmeleri, ilk temas, ateşkes
         dailyNeighbourContacts(world, rng)
 
         // 4) Savaşlar
         resolveBattles(world, rng)
+        resolveAphidBorderConflicts(world, rng)
 
         // 5) Gerginlik yavaşça yatışır; ateşkes sırasında daha hızlı
         val now = world.tick
@@ -384,7 +683,9 @@ class SimulationEngine {
             Season.AUTUMN -> 0.7
             Season.WINTER -> 0.2
         }
+        spoilExpiredFood(world)
         world.ground.regeneratePatches(seasonFactor, EnvironmentRules.rainRegenerationFactor(env.weather))
+        refreshNaturalPatchExpiry(world)
         world.ground.clearDailyHarvesters()
 
         // 6) Çöküş kontrolü, gözlem örneklemi, tarihçe
@@ -415,6 +716,8 @@ class SimulationEngine {
 
         // Kraliçeler gerçek bireylerdir: yaşlanır, hastalanır, ölebilir.
         ageAndCheckQueens(world, colony, rng)
+        if (!colony.alive) return
+        advanceOrphanSuccession(world, colony, rng)
         if (!colony.alive) return
 
         // Bulaşıcı hastalık / akar istilası
@@ -508,13 +811,8 @@ class SimulationEngine {
             }
         }
 
-        // Nuptial flight mevsimi: yalnızca olgun ve yaşayan koloniler yatırım yapar; olay günlüğe yazılır.
-        val flightMonth = calendar.month in profile.nuptialFlightMonths
-        val matureEnough = colony.counts.nonQueenWorkforce >= (colony.traits.maturePopulationTarget * 0.05).toInt().coerceAtLeast(80)
-        if (flightMonth && calendar.dayOfMonth == 1 && colony.lastNuptialFlightYear != calendar.year && matureEnough && colony.counts.queens > 0) {
-            colony.lastNuptialFlightYear = calendar.year
-            emit(world, EventType.NUPTIAL_FLIGHT, EventImportance.NOTABLE, colony.id, data = mapOf("month" to calendar.month.toString()))
-        }
+        // v2.0: alate birikimi ve yağmur sonrası nuptial flight (eski ayın 1'i kuralının yerine).
+        advanceAlatesAndNuptial(world, colony, calendar, rng)
     }
 
     private fun ageAndCheckQueens(world: WorldState, colony: Colony, rng: SplitMix64) {
@@ -581,6 +879,7 @@ class SimulationEngine {
             for (j in i + 1 until alive.size) {
                 val a = alive[i]
                 val b = alive[j]
+                if (a.isInDiapause || b.isInDiapause) continue
                 val ra = a.rivalryWith(b.id)
                 val rb = b.rivalryWith(a.id)
                 if (ra.activeWar || rb.activeWar) continue
@@ -708,6 +1007,7 @@ class SimulationEngine {
             for (j in i + 1 until alive.size) {
                 val a = alive[i]
                 val b = alive[j]
+                if (a.isInDiapause || b.isInDiapause) continue
                 val ra = a.rivals[b.id] ?: continue
                 val rb = b.rivals[a.id] ?: continue
                 if (ra.hostility < WAR_THRESHOLD) continue
@@ -893,5 +1193,8 @@ class SimulationEngine {
         const val WAR_THRESHOLD = 0.80
         const val WAR_COOLDOWN_TICKS = 18L * SimulationTiming.TICKS_PER_DAY
         const val SKIRMISH_COOLDOWN_TICKS = 7L * SimulationTiming.TICKS_PER_DAY
+        const val DIAPAUSE_REQUIRED_TICKS = 240
+        const val ORPHAN_MAX_DAYS = 14
+        const val APHID_HONEYDEW_PER_TICK = 0.02f
     }
 }

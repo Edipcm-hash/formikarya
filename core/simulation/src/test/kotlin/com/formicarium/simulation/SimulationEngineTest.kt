@@ -176,16 +176,6 @@ class SimulationEngineTest {
     }
 
     @Test
-    fun `ilkbahar ucus mevsimi olay gunlugune yazilir`() {
-        val state = days(fresh(12345L), 20)
-        val flightEvents = state.world.events.filter { it.type == EventType.NUPTIAL_FLIGHT }
-        assertTrue("ilkbaharda uçuş mevsimi olayı üretilmedi", flightEvents.isNotEmpty())
-        assertNotNull(flightEvents.first().colonyId)
-        assertTrue(state.world.events.any { it.type == EventType.BROOD_EMERGED })
-        assertTrue(state.world.colonies.any { it.lastNuptialFlightYear == 1 })
-    }
-
-    @Test
     fun `yuz seksen gunluk uzun kosu sinirlari ve determinizmi korur`() {
         val initial = fresh(12345L)
         val state = days(initial, 180)

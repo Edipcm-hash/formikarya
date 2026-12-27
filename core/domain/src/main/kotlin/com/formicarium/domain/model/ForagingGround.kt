@@ -14,7 +14,37 @@ data class FoodPatch(
     var amountWde: Double,
     val capacityWde: Double,
     val regenerationPerDay: Double,
+    /** v2.0: bozulma anı; eski kayıtlardan gelen yamalarda Long.MAX_VALUE. */
+    var expiresAtTick: Long = Long.MAX_VALUE,
 )
+
+/**
+ * v2.0 — dünya seviyesinde bir yaprak biti çiftliği. Sahiplik bir koloniye aittir; emek soyut
+ * sayımla tutulur, tüm işçilerin kimlik listesi tutulmaz. Yalnız Lasius/Formica kurar.
+ */
+data class AphidPatch(
+    val id: Long,
+    var x: Float,
+    var y: Float,
+    var ownerColonyId: Long,
+    var honeydewPerTick: Float,
+    var guardWorkerCount: Int = 0,
+    val foundedTick: Long = 0L,
+)
+
+/** v2.0 — yem tazeliği politikaları. Kuraklıkta bal özü daha çabuk bozulur. */
+object FoodSpoilage {
+    fun ttlTicks(kind: FoodKind, weather: Weather): Long = when (kind) {
+        FoodKind.HONEYDEW -> if (weather == Weather.DROUGHT) 1008L else 1440L
+        FoodKind.PREY -> 480L
+        FoodKind.SEEDS -> 4800L
+        FoodKind.FUNGUS -> 2400L
+    }
+
+    fun expiresAt(kind: FoodKind, weather: Weather, nowTick: Long): Long =
+        if (nowTick > Long.MAX_VALUE - ttlTicks(kind, weather)) Long.MAX_VALUE
+        else nowTick + ttlTicks(kind, weather)
+}
 
 /**
  * v1.4: gözlemcinin canlı dünyada bıraktığı küçük bir besin. Arayıcı iş parçacığından
@@ -67,6 +97,16 @@ class ForagingGround(
     fun addPatch(patch: FoodPatch) {
         patches.add(patch)
         dailyHarvesters.add(mutableSetOf())
+    }
+
+    /** v2.0: bozulup tükenen bir yamayı hasatçı defteriyle birlikte güvenle kaldırır. */
+    @Synchronized
+    fun removePatch(patchId: Long): Boolean {
+        val index = patches.indexOfFirst { it.id == patchId }
+        if (index < 0) return false
+        patches.removeAt(index)
+        if (index in dailyHarvesters.indices) dailyHarvesters.removeAt(index)
+        return true
     }
 
     fun depositInfluence(colonyIndex: Int, path: List<FieldPoint>, strength: Float) {

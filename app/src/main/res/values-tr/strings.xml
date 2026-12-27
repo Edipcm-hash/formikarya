@@ -228,4 +228,16 @@
     <string name="live_feed_done">%1$s bırakıldı — koloni onu bulacak</string>
     <string name="live_sound_on">Cırcır böceği sesi açık</string>
     <string name="live_sound_off">Cırcır böceği sesi kapalı</string>
+    <string name="event_weather_title">Hava değişiyor</string>
+    <string name="event_weather_desc">Saha %1$s çeviriyor.</string>
+    <string name="event_diapause_entered_title">Kış uykusu başlıyor</string>
+    <string name="event_diapause_entered_desc">%1$s kış uykusuna çekiliyor.</string>
+    <string name="event_diapause_exited_title">Kış uykusu bitiyor</string>
+    <string name="event_diapause_exited_desc">%1$s kış uykusundan uyanıyor.</string>
+    <string name="event_aphid_title">Yaprak biti bahçesi</string>
+    <string name="event_aphid_desc">%1$s yeni bir yaprak biti bahçesi kurdu.</string>
+    <string name="event_succession_title">Yeni kraliçe</string>
+    <string name="event_succession_desc">%1$s yeni bir kraliçeye kavuştu.</string>
+    <string name="event_spoiled_title">Yem bozuldu</string>
+    <string name="event_spoiled_desc">Yüzeydeki %1$s sunumu bozuldu.</string>
 </resources>

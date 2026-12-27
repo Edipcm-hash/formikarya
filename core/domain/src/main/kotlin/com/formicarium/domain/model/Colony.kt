@@ -81,6 +81,17 @@ class Colony(
     var lastNuptialFlightYear: Int = -1,
     var alive: Boolean = true,
     var orphanedTick: Long? = null,
+    /** v2.0: veraset sayaçları; orphanedTick ile birlikte tutulur. */
+    var orphanDays: Int = 0,
+    var orphanTargetDays: Int = 0,
+    var successionQueenReady: Boolean = false,
+    /** v2.0: diapause (kış uykusu) durumu. */
+    var isInDiapause: Boolean = false,
+    var diapauseCounter: Int = 0,
+    var diapauseEnteredTick: Long = -1L,
+    /** v2.0: nuptial flight için tutulan kanatlı dişi sayısı (ayrı muhasebe). */
+    var alateCount: Int = 0,
+    var nuptialFlightsThisSeason: Int = 0,
     var collapsedTick: Long? = null,
     var lastDayProcessed: Long = -1,
 ) {
