@@ -1,4 +1,4 @@
-# Formikarya (Formicarium) — Mimari (v1.0)
+# Formikarya (Formicarium) — Mimari (v1.1)
 
 ## 1. Amaç ve sınırlar
 
@@ -34,10 +34,10 @@ Simülasyon zamanı duvar saatinden bağımsız bir **simülasyon saati** ile il
 
 | Modül | İçerik | Durum |
 |:--|:--|:--|
-| `:core:domain` | Saf Kotlin entity'ler, altı tür, takvim, çevre, fizyoloji, yuva, feromon, hastalık, savaş kuralları | v1.0 |
-| `:core:simulation` | SplitMix64, motor, günlük döngü, dünyayı kuran `WorldInitializer`, batch/offline, gözlem örneklemi, SHA-256 parmak izi | v1.0 |
-| `:core:data` | Android kütüphanesi; Room veritabanı, eylem/tarihçe jurnali, sıkıştırılmış ikili durum kodeği, repository | v1.0 |
-| `:app` | Jetpack Compose Material 3 UI, 20 Hz motor sürücüsü, foreground service, WorkManager, bildirimler, TR/EN i18n | v1.0 |
+| `:core:domain` | Saf Kotlin entity'ler, altı tür, takvim, çevre, fizyoloji, yuva, feromon, hastalık, savaş kuralları | v1.1 |
+| `:core:simulation` | SplitMix64, motor, günlük döngü, dünyayı kuran `WorldInitializer`, batch/offline, gözlem örneklemi, SHA-256 parmak izi | v1.1 |
+| `:core:data` | Android kütüphanesi; Room veritabanı, eylem/tarihçe jurnali, sıkıştırılmış ikili durum kodeği, repository | v1.1 |
+| `:app` | Jetpack Compose Material 3 UI, 20 Hz motor sürücüsü, canlı tam ekran gözlem, foreground service, WorkManager, bildirimler, TR/EN i18n | v1.1 |
 
 Bağımlılık yönü: `app → data → simulation → domain`; `app` ayrıca `domain` ve `simulation` tiplerini doğrudan okur. Domain hiçbir Android sınıfına bağlı değildir.
 
@@ -131,24 +131,26 @@ Bu bir tam delta motoru değildir: olay/tarihçe jurnali delta akışıdır, ana
 * Tek Activity (`MainActivity`), `FormikaryaTheme`: koyu toprak başlık, kâğıt yüzey, kehribar/kiremit vurgu, serif başlıklar; sistem koyu teması için ayrı renk şeması.
 * **Bahçe**: markalı hero, tarih/saat/hava, 1×/60×/3600× hız seçici; `FieldCanvas` (besin yamaları, feromon izleri, girişler, etki halkaları); altı koloni kartı (Latince ad italik, popülasyon/kuluçka/besin günü/bölge, olgunluğa ilerleme).
 * **Koloni detayı**: `NestViewer` gerçek `NestGrid` hücrelerini çizer; `detectTransformGestures` ile sürükleme, 1–7× iki parmak yakınlaştırma, sığdır düğmesi. Altında yaşamsal göstergeler, rol/kohort sayıları, nüfus grafiği, izlenen bireyler ve son olaylar. Nest'e dokunmak yalnızca kamerayı değiştirir.
+* **Canlı tam ekran gözlem (v1.1) — `LiveObserverScreen`**: Bahçe'deki alan kartından veya koloni detayından açılır. Bahçe ve detayda `live_open_button`; ekran tam ekran (sistem çubukları gizli, çıkışta geri gelir), geri tuşu çıkıştır. `LiveObserverScreen` gökyüzünü simülasyon saatine/hava olayına göre çizer (gece yıldızları ve ay, şafak, gündüz güneşi, tepeler, salınan otlar). `NestGrid` hücreleri bir kez bitmap'e çizilir; yatay sürükleme kamerayı `NestGrid` genişliği boyunca kaydırır. Yüzeyde toplayıcılar yuva girişinin çevresinde dolaşır; aşağıda kraliçe ve örnek bireyler odalar arasında yürür. Alt şerit altı koloniyi değiştirir (`live_chip_0..5`), üstte X (`live_exit`), tür adı ve canlı gün/saat/hava vardır.
+* **Canlı rota katmanı**: `ui/live/LiveRoutePlanner` saf Kotlin'dir. Her örnek birey için gerçek `NestGrid` kazılmış hücrelerinde BFS ile rota üretir; rol/görev hedef oda tipini seçer (kraliçe → kraliçe odası, bakıcı → kuluçka odaları, toplayıcı → besin deposu/çöp/giriş, kaşif ve asker → giriş/savunma). `fieldPosition` taşıyan işçi/kaşif/asker görselde yüzeyde dolaşır. Rotalar ve animasyon **render katmanıdır**; motorun sayısal durumunu değiştirmez. `LiveRoutePlannerTest` bu rotaların yalnız kazılmış hücrelerden geçtiğini ve doğru rollerin yüzey/yeraltı ayrımını doğrular.
 * **Zaman Çizelgesi**: tüm `SimEvent` türleri için TR/EN başlık ve açıklama; önem renkleri; en yeni üstte.
 * **Türler**: altı tür sayfası (tüm parametreler, güven işaretleri, kaynak anahtarları) ve çevrimdışı bilgi kartı (“Başka bir not”). Bilgi kümesi 2.214 kayıttır (14 özenle seçilmiş tür notu + 1100 GBIF türünden 2.200 taksonomi/authorship kaydı).
 * **Ayarlar**: dil (Sistem/Türkçe/English, anında), hız, minik notlar anahtarı, izin akışı, örnek not, veri saklama açıklaması, tohum/tick, sürüm, lisans/kaynak notu.
 * **i18n**: `values/strings.xml` (İngilizce) ve `values-tr/strings.xml` (Türkçe). Dil tercihi DataStore'da; `MainActivity` uygun `Configuration`/`Context` sağlar. Domain metin içermez; `SimEvent.type` + veri taşır. Renk/rol vb. enum etiketleri `UiText.kt` içinde iki dilli eşlenir.
 * **Dokunma hedefleri/erişilebilirlik**: Material 3 bileşenleri, 44–48 dp ikon düğmeleri, `contentDescription`'lar; pinch-zoom için ekran okuyucuya alternatif “Ekrana sığdır” düğmesi.
-* **Widget/fotoğraf modu**: v1.0 kapsamına alınmadı; yol haritasında.
+* **Widget/fotoğraf modu**: v1.1 kapsamına alınmadı; yol haritasında.
 
 ## 9. Test ve cihaz doğrulaması
 
-* **76 otomatik test, 0 hata**: 67 JVM (44 domain + 20 simülasyon + 3 veri kodeği) + 9 Android instrumentasyon testi (5 Compose UI + 4 Room/Repository). Komutlar: `.\gradlew.bat test :core:data:testDebugUnitTest`; `.\gradlew.bat :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest`. Android lint (app debug/release + core:data): **0 hata** (25 + 8 uyarı; bağımlılık/çoğul/ikon notu).
+* **81 otomatik test, 0 hata**: 71 JVM (44 domain + 20 simülasyon + 3 veri kodeği + 4 canlı rota planlayıcı) + 10 Android instrumentasyon testi (6 Compose UI + 4 Room/Repository). Komutlar: `.\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest`; `.\gradlew.bat :app:connectedDebugAndroidTest :core:data:connectedDebugAndroidTest`. Android lint (app debug/release + core:data): **0 hata** (26 + 8 uyarı; bağımlılık/çoğul/ikon notu).
 * Kapsam: tür kataloğu, takvim/mevsim/hava, fizyoloji, kuluçka, besin, feromon, yuva mikroiklimi/kazı, hastalık, savaş, adaptif roller, kraliçe ölümü/çöküş, 180 günlük uzun koşu, determinizm, offline batch eşdeğerliği, taşınan `carry`, ikili kodeğin tam tur ve “aynı gelecek” testi, kesik/bozuk kayıt reddi.
-* **Emülatör (Android 16, 1080×2340, x86_64)**: debug APK kuruldu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar, koloni detayı, yuva kesiti, TR dil geçişi, örnek bildirim, foreground servis, Room snapshot'ı (tick/seed/CRC) ve 25 sn'lik force-stop sonrası offline yakalama doğrulandı.
-* **Doğrulanmayanlar (dürüstçe)**: Pixel 10 Pro XL'de 60 FPS render ve pil tüketimi ölçülmedi; emülatörde pinch-zoom jesti otomatik sürücüyle test edilmedi (kod derleniyor, sıfırlama düğmesi mevcut); 8 saatlik 3600× çevrimdışı yakalamanın cihaz süresi ölçülmedi; widget/fotoğraf modu yok; bilimsel kalibrasyon tamamlanmadı.
+* **Emülatör (Android 16, 1080×2340, x86_64)**: v1.0 doğrulamasına ek olarak v1.1'de canlı tam ekran, Bahçe'den açıldı; gündüz, şafak ve gece görünümleri, yüzeyde yürüyen toplayıcılar, yeraltında hareket eden bireyler, yatay sürükleme, Camponotus'a geçiş ve X ile çıkışta sistem çubuklarının dönmesi ekran görüntüleriyle kontrol edildi. `liveViewOpensFullScreenSwitchesColonyAndExitsBackToGarden` UI testi, canlı görünümdeki sonsuz 60 FPS frame döngüsü nedeniyle Compose test saatini elle ilerleterek bu akışı otomatik olarak doğruluyor.
+* **Doğrulanmayanlar (dürüstçe)**: Pixel 10 Pro XL'de 60 FPS render ve pil tüketimi ölçülmedi; emülatörde pinch-zoom jesti otomatik sürücüyle test edilmedi (kod derleniyor, sıfırlama düğmesi mevcut); 8 saatlik 3600× çevrimdışı yakalamanın cihaz süresi ölçülmedi; widget/fotoğraf modu yok; bilimsel kalibrasyon tamamlanmadı. Canlı görünümdeki hareket, sayısal motoru değil render katmanını temsil eder.
 
 ## 10. Açık riskler
 
 1. **Ekolojik kalibrasyon:** Besin bolluğu ve büyüme geri bildirimleri model varsayımlarıyla ayarlıdır; uzun koşuda taşma/çöküş dönemleri görülebilir. Bu, bilimsel doğrulama değil kalibre edilmesi gereken bir simülasyondur.
 2. **Düşük güvenli tür alanları:** Yuva derinliği, nem, günlük yumurta ve bazı işçi ömürleri ikincil kaynak veya çıkarımdır; `species-parameters.md` her hücreyi `[D]/[T]/[M]` işaretler.
 3. **Kraliçe düellosu:** Nadir bir yuva baskını soyutlamasıdır; tür doğruluğu için saha literatürüyle yeniden değerlendirilmelidir.
-4. **Kalıcılık modeli:** v1.0 checkpoint + append-only jurnaldir; tam delta şeması değildir. Büyük çevrimdışı aralıklar motor hızına bağlıdır; 8 saatlik 3600× = 576.000 tick'tir.
+4. **Kalıcılık modeli:** v1.1 checkpoint + append-only jurnaldir; tam delta şeması değildir. Büyük çevrimdışı aralıklar motor hızına bağlıdır; 8 saatlik 3600× = 576.000 tick'tir.
 5. **Bildirim güvenilirliği:** WorkManager periyodik çalışmayı garanti etmez; bu yüzden yalnızca “minik not” için kullanılır, simülasyonun doğruluk kaynağı değildir.

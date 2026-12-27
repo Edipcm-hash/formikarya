@@ -51,6 +51,7 @@ import com.formicarium.app.R
 import com.formicarium.app.ui.components.BrandMark
 import com.formicarium.app.ui.screens.ColonyDetailScreen
 import com.formicarium.app.ui.screens.HomeScreen
+import com.formicarium.app.ui.screens.LiveObserverScreen
 import com.formicarium.app.ui.screens.SettingsScreen
 import com.formicarium.app.ui.screens.SpeciesScreen
 import com.formicarium.app.ui.screens.TimelineScreen
@@ -75,6 +76,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
     val container = remember(context) { (context.applicationContext as FormikaryaApplication).container }
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var selectedColonyId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var liveColonyId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Box(Modifier.fillMaxSize()) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -89,6 +91,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                         colony = colony,
                         world = world,
                         onBack = { selectedColonyId = null },
+                        onLive = { liveColonyId = colony.id },
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
@@ -125,6 +128,10 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                     ui = ui, prefs = prefs, world = world,
                                     onRate = viewModel::setRate,
                                     onColony = { selectedColonyId = it },
+                                    onLive = {
+                                        liveColonyId = world.colonies.firstOrNull { it.alive }?.id
+                                            ?: world.colonies.firstOrNull()?.id
+                                    },
                                 )
                                 MainTab.TIMELINE -> TimelineScreen(world)
                                 MainTab.SPECIES -> SpeciesScreen(container.triviaRepository)
@@ -152,6 +159,16 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars).background(SoilDeep),
         )
+        val liveWorld = ui.simulation?.world
+        val liveColony = liveColonyId?.let { id -> liveWorld?.colonies?.firstOrNull { it.id == id } }
+        if (liveWorld != null && liveColony != null) {
+            LiveObserverScreen(
+                world = liveWorld,
+                initialColonyId = liveColony.id,
+                onExit = { liveColonyId = null },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

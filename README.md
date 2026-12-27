@@ -2,18 +2,18 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, müdahale edemediğiniz ama dikkatle izleyebileceğiniz gerçek zamanlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-1.1.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#mimari)
-[![Tests](https://img.shields.io/badge/tests-76%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
+[![Tests](https://img.shields.io/badge/tests-81%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu](docs/qa-v1.0.md)
+[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu v1.1](docs/qa-v1.1.0.md) · [Sürüm notları](docs/release-notes-v1.1.0.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
-> **Formikarya bir oyun değil.** Besin ekleyemez, koloni kuramaz, savaş başlatamaz, kraliçeyi değiştiremezsiniz. Yalnızca izler, dil seçer, zaman hızını değiştirir ve yuva kesitini yakınlaştırırsınız. Dünya siz yokken de işlemeye devam eder.
+> **Formikarya bir oyun değil.** Besin ekleyemez, koloni kuramaz, savaş başlatamaz, kraliçeyi değiştiremezsiniz. Yalnızca izler, dil seçer, zaman hızını değiştirir, yuva kesitini yakınlaştırır ve **canlı tam ekran gözlemde** karıncaların yürüyüşünü izlersiniz. Dünya siz yokken de işlemeye devam eder.
 
 ## Neden Formikarya?
 
@@ -21,6 +21,7 @@
 - **Uygulama kapalıyken de ilerler.** Geri döndüğünüzde geçen süre hesaplanır; aynı deterministik tick'ler toplu hâlde işlenir. Tahmin yok, aynı motor çalışır.
 - **Altı gerçek tür.** *Messor barbarus, Camponotus ligniperda, Formica rufa, Lasius niger, Pheidole pallidula, Tetramorium caespitum*. Hepsi kendi diyeti, ömrü, sıcaklık aralığı, yuvası, uçuş mevsimi ve mizacıyla gelir.
 - **Gerçek yuvalar.** Her koloninin 200×120 ızgarasında kazılmış tüneller, kraliçe/yumurta/larva/pupa odaları, besin deposu ve çöp odası vardır. İşçiler gün geçtikçe yeni hücreler kazar; sıcaklık ve nem hücre hücre değişir.
+- **Canlı tam ekran gözlem (v1.1).** Bahçe'deki “Canlı tam ekran izle” ya da koloni detayındaki aynı düğmeyle açılır. Gökyüzü gün saatine ve havaya göre değişir; güneş/ay, yıldızlar, tepeler ve otlar çizilir. Yüzeyde toplayıcılar girişin çevresinde dolaşır, yuvanın içinde kraliçe ve izlenen bireyler gerçek odalar arasında yürür. Yatay sürükleyerek yuvanın kanatlarını gezersiniz; alt şeritten altı koloni arasında geçersiniz. Çıkış dışında hiçbir kontrol yoktur.
 - **Kesin nüfus, izlenen bireyler.** Nüfus kohort sayımlarıyla kesin tutulur. Kraliçeler her zaman gerçek bireydir; işçi sınıflarından en fazla 48 tanesi yaş, enerji, görev ve konumla “izlenen örnek” olarak gösterilir. Yüz binlerce işçiyi tek tek çizmenin pil maliyeti yoktur, ama gözlem yüzeysel değildir.
 - **Açlık, hastalık, savaş, kraliçe düellosu.** Stres, protein açığı, mantar/akar salgınları, çöp yükü, adaptif asker üretimi, bölge kavgası, yetim kalma ve çöküş gerçek kurallarla modellenir.
 - **Çevrimdışı bilim.** Uygulamanın içinde **2.214 çevrimdışı not** vardır: 14 özenli tür notu + GBIF Backbone Taxonomy'den 1.100 kabul edilmiş karınca türü için 2.200 kayıt. Her not kaynağını taşır; hiçbir ağ isteği yapılmaz.
@@ -29,21 +30,19 @@
 
 ## Ekran görüntüleri
 
-| Bahçe — canlı alan haritası | Yuva kesiti — sürükle, yakınlaştır | Koloniler |
+| Canlı tam ekran gözlem — Türkçe | Canlı tam ekran gözlem — English | Yuva kesiti — sürükle, yakınlaştır |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/home_tr.png" width="270" alt="Türkçe Bahçe ekranı" /> | <img src="docs/screenshots/detail_tr.png" width="270" alt="Yuva kesiti" /> | <img src="docs/screenshots/colonies_tr.png" width="270" alt="Koloni kartları" /> |
-| **Türler — veri güveniyle** | **Zaman Çizelgesi** | **Ayarlar** |
-| <img src="docs/screenshots/species_tr_sheet.png" width="270" alt="Tür sayfası" /> | <img src="docs/screenshots/timeline_en.png" width="270" alt="Zaman çizelgesi" /> | <img src="docs/screenshots/settings_tr.png" width="270" alt="Ayarlar" /> |
-
-<img src="docs/screenshots/notif_tr.png" width="300" align="right" alt="Minik not bildirimi" />
+| <img src="docs/screenshots/live_tr.png" width="270" alt="Türkçe canlı tam ekran gözlem" /> | <img src="docs/screenshots/live_en.png" width="270" alt="İngilizce canlı tam ekran gözlem" /> | <img src="docs/screenshots/detail_tr.png" width="270" alt="Yuva kesiti" /> |
+| **Bahçe — canlı alan haritası** | **Koloniler** | **Türler — veri güveniyle** |
+| <img src="docs/screenshots/home_tr.png" width="270" alt="Türkçe Bahçe ekranı" /> | <img src="docs/screenshots/colonies_tr.png" width="270" alt="Koloni kartları" /> | <img src="docs/screenshots/species_tr_sheet.png" width="270" alt="Tür sayfası" /> |
+| **Zaman Çizelgesi** | **Ayarlar** | **Minik not** |
+| <img src="docs/screenshots/timeline_en.png" width="270" alt="Zaman çizelgesi" /> | <img src="docs/screenshots/settings_tr.png" width="270" alt="Ayarlar" /> | <img src="docs/screenshots/notif_tr.png" width="270" alt="Minik not bildirimi" /> |
 
 **Minik notlar:** Arada sırada gelen gerçek karınca bilgileri. Bildirim, kaynağını da taşır; başka bir şey istemez. Ayarlardaki “Örnek bir not gönder” ile hemen deneyebilirsiniz.
 
-<br clear="right" />
-
 ## Kurulum
 
-1. [En son sürüm sayfasından](https://github.com/Edipcm-hash/formikarya/releases/latest) `formikarya-v1.0.apk` dosyasını indirin.
+1. [En son sürüm sayfasından](https://github.com/Edipcm-hash/formikarya/releases/latest) `formikarya-v1.1.0.apk` dosyasını indirin.
 2. Android'in bilinmeyen kaynaklardan yüklemeye izin vermesini gerekirse açın; APK'yı kurun.
 3. İlk açılışta bildirim izni istenir. İzin vermezseniz dünya yine çalışır; yalnızca “minik notlar” sessiz kalır.
 4. Uygulamayı kapatabilirsiniz. Geri döndüğünüzde Formikarya geçen zamanı kendi kendine işlemiş olur.
@@ -53,25 +52,26 @@
 ## Testler
 
 ```text
-.\gradlew.bat test :core:data:testDebugUnitTest
+.\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest
 BUILD SUCCESSFUL
 
-76 test, 0 başarısız, 0 atlandı (67 JVM + 9 Android instrumentasyon)
+81 test, 0 başarısız, 0 atlandı (71 JVM + 10 Android instrumentasyon)
   JVM
     :core:domain      44 test   — model, tür kataloğu, takvim, fizyoloji, yuva, feromon, hastalık, savaş
     :core:simulation  20 test   — motor, kuluçka akışı, kraliçe ölümü/çöküş, savaş, açlık, 180 günlük koşu, offline batch
     :core:data         3 test   — ikili kodek, tam tur eşitliği, aynı geleceği üretme, bozuk kayıt reddi
+    :app               4 test   — canlı rota planlayıcı: BFS yolları kazılmış hücrelerde, yüzey/yeraltı rolleri, farklı oda hedefleri
   Android instrumentasyon (emülatör API 36)
-    :app               5 test   — Bahçe, hız kontrolleri, koloni detayı + NestViewer, Zaman Çizelgesi, Türler/trivia, TR↔EN, örnek not düğmesi
+    :app               6 test   — Bahçe, hız kontrolleri, koloni detayı + NestViewer, Zaman Çizelgesi, Türler/trivia, TR↔EN, örnek not düğmesi, canlı tam ekran açma/koloni değiştirme/çıkış
     :core:data         4 test   — Room checkpoint + jurnal, gün ilerletme, bozuk snapshot kurtarma, temizleme
 
 Android lint (app debug + app release + core:data): 0 hata.
-  app: 25 uyarı; data: 8 uyarı (yalnızca bağımlılık güncelleme önerileri, çoğul önerileri ve bir ikon klasörü notu)
+  app: 26 uyarı; data: 8 uyarı (yalnızca bağımlılık güncelleme önerileri, çoğul önerileri ve bir ikon klasörü notu)
 ```
 
-Ayrıntılı QA matrisi, bulunan/düzeltilen hatalar ve release APK'sının emülatördeki offline yakalama kanıtı: [docs/qa-v1.0.md](docs/qa-v1.0.md).
+Ayrıntılı QA matrisi, bulunan/düzeltilen hatalar ve release APK'sının emülatördeki offline yakalama kanıtı: [v1.1 QA](docs/qa-v1.1.0.md) · [v1.0 QA (geçmiş)](docs/qa-v1.0.md).
 
-**Emülatörde doğrulananlar (Android 16, 1080×2340):** debug APK kurulumu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar ve koloni detayı; gerçek yuva kesitinin çizilmesi; TR↔EN anında dil geçişi; Room checkpoint'inin yazılması (tick, tohum, CRC); foreground service ve iki bildirim kanalı; “örnek not” bildirimi; `force-stop` sonrası 25 saniyelik beklemenin ardından offline yakalama ile zamanın doğru ilerlemesi.
+**Emülatörde doğrulananlar (Android 16, 1080×2340):** debug ve release APK kurulumu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar, koloni detayı ve canlı tam ekran gözlem; gerçek yuva kesiti; canlı gözlemde gündüz/gece gökyüzü, yürüyen bireyler, yatay sürükleyerek kaydırma, altı koloni arasında geçiş ve çıkışta sistem çubuklarının dönmesi; TR↔EN anında dil geçişi; Room checkpoint'i; foreground service ve iki bildirim kanalı; örnek not bildirimi; `force-stop` sonrası offline yakalama (tick 591→1286, 34,798 ms duvar saati farkı).
 
 **Henüz ölçülmeyen/eksik olanlar:** Pixel 10 Pro XL üzerinde 60 FPS render ve pil tüketimi; 8 saatlik 3600× çevrimdışı yakalama süresi; pinch-zoom jestinin otomatik testi (kod ve sıfırlama düğmesi var); widget ve fotoğraf modu; bilimsel kalibrasyon. Ayrıntılı risk listesi [mimari dokümanında](docs/architecture.md#10-açık-riskler).
 
@@ -135,6 +135,7 @@ Yuva derinliği, sıcaklık, nem, saldırganlık, toplayıcılık stratejisi, di
 - Kraliçe düellosu nadir bir “yuva baskını” soyutlamasıdır; gerçek karıncalarda günlük bir olay değildir.
 - v1.0 kalıcılığı checkpoint + jurnaldir; tam delta tabloları yoktur. 8 saatlik 3600× çevrimdışı süre 576.000 tick'tir; cihaz süresi ölçülmemiştir.
 - Foreground service arka planda 20 Hz döngüyü sürdürür; Android'in Doze/pil politikaları gerçek cihazda ayrıca test edilmelidir.
+- Canlı tam ekranda karıncaların yürüyüşü **render katmanına ait görsel rotalardır**; motorun sayısal birey durumunu değiştirmezler. Rotalar gerçek yuva hücrelerinden BFS ile üretilir, roller/görevler hedef odaları belirler.
 - Widget ve fotoğraf modu v1.0 kapsamında değildir.
 - `[T]`/`[M]` işaretli düşük güvenli tür alanları saha/ölçüm verisiyle güncellenmelidir.
 

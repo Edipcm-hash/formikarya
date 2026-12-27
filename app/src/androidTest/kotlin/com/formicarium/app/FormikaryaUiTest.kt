@@ -2,6 +2,7 @@ package com.formicarium.app
 
 import android.Manifest
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +15,7 @@ import androidx.test.rule.GrantPermissionRule
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 
 /**
@@ -40,9 +42,9 @@ class FormikaryaUiTest {
         waitForTag("screen_home")
     }
 
-    private fun waitForTag(tag: String, timeoutMs: Long = 30_000) {
+    private fun waitForTag(tag: String, timeoutMs: Long = 30_000, unmerged: Boolean = false) {
         compose.waitUntil(timeoutMs) {
-            runCatching { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+            runCatching { compose.onAllNodesWithTag(tag, useUnmergedTree = unmerged).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
         }
     }
 
@@ -134,5 +136,52 @@ class FormikaryaUiTest {
         compose.onNodeWithTag("sample_note_button").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("screen_settings").assertExists()
+    }
+
+    @Test
+    fun liveViewOpensFullScreenSwitchesColonyAndExitsBackToGarden() {
+        compose.onNodeWithTag("screen_home").performScrollToNode(hasTestTag("live_open_button"))
+        // Live görünüm sürekli 60 FPS frame döngüsü çalıştırır; test saatini bu bölümde kendimiz süreriz.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("live_open_button").performClick()
+        waitForLiveTag("screen_live")
+        compose.onNodeWithTag("live_canvas", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("live_species_name", useUnmergedTree = true).assertTextEquals("Messor barbarus")
+
+        compose.onNodeWithTag("live_chip_1", useUnmergedTree = true).performClick()
+        waitForLiveSpecies("Camponotus ligniperda")
+        compose.onNodeWithTag("live_exit", useUnmergedTree = true).performClick()
+        compose.mainClock.autoAdvance = true
+        waitForTag("screen_home")
+        assertTrue(compose.onAllNodesWithTag("screen_live", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText("The shared field").assertExists()
+    }
+
+    private fun waitForLiveTag(tag: String) {
+        var found = false
+        for (i in 0 until 80) {
+            compose.mainClock.advanceTimeBy(100)
+            if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
+                found = true
+                break
+            }
+        }
+        assertTrue("Canlı gözlem katmanı açılmadı", found)
+    }
+
+    private fun waitForLiveSpecies(expected: String) {
+        var found = false
+        for (i in 0 until 60) {
+            compose.mainClock.advanceTimeBy(100)
+            val ok = runCatching {
+                compose.onNodeWithTag("live_species_name", useUnmergedTree = true).assertTextEquals(expected)
+                true
+            }.getOrDefault(false)
+            if (ok) {
+                found = true
+                break
+            }
+        }
+        assertTrue("Koloni değişimi '$expected' başlığını getirmedi", found)
     }
 }

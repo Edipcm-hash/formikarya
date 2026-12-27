@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -82,6 +83,7 @@ fun HomeScreen(
     world: WorldState,
     onRate: (ObservationRate) -> Unit,
     onColony: (Long) -> Unit,
+    onLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
@@ -107,6 +109,28 @@ fun HomeScreen(
                     DotLegend(text(R.string.legend_seeds), SeedGold)
                     DotLegend(text(R.string.legend_honeydew), HoneydewAmber)
                     DotLegend(text(R.string.legend_prey), PreyCoral)
+                }
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    onClick = onLive,
+                    modifier = Modifier.fillMaxWidth().testTag("live_open_button"),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(9.dp))
+                        Text(
+                            text = text(R.string.live_open),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("→", style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }

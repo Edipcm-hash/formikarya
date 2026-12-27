@@ -3,6 +3,12 @@
     <string name="app_name">Formikarya</string>
     <string name="tagline">Kendi kendine işleyen bir dünya.</string>
     <string name="hero_eyebrow">SAHA DEFTERİ · CANLI</string>
+    <string name="live_title">Canlı gözlem</string>
+    <string name="live_exit">Canlı gözlemden çık</string>
+    <string name="live_hint">Yatay sürükle · yuvanın derinliklerinde gez</string>
+    <string name="live_open">Canlı tam ekran izle</string>
+    <string name="live_content_desc">Hareket eden karıncalarla canlı yuva kesiti</string>
+    <string name="live_meta">%1$s · %2$d yetişkin · %3$d kuluçka</string>
     <string name="nav_home">Bahçe</string>
     <string name="nav_timeline">Zaman Çizelgesi</string>
     <string name="nav_species">Türler</string>

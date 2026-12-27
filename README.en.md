@@ -2,18 +2,18 @@
 
 **A world that runs on its own.** A real-time colony simulation of six real ant species that you cannot interfere with — only observe, closely.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-1.1.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#architecture)
-[![Tests](https://img.shields.io/badge/tests-76%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
+[![Tests](https://img.shields.io/badge/tests-81%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report (Turkish)](docs/qa-v1.0.md)
+[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report v1.1 (Turkish)](docs/qa-v1.1.0.md) · [Release notes](docs/release-notes-v1.1.0.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
-> **Formikarya is not a game.** You cannot add food, found a colony, start a war or replace a queen. You can only watch, choose a language, change the speed of time, and zoom into the nest cutaway. The world keeps running while you are away.
+> **Formikarya is not a game.** You cannot add food, found a colony, start a war or replace a queen. You can only watch, choose a language, change the speed of time, zoom into the nest cutaway, and **watch the colony on a live full-screen stage**. The world keeps running while you are away.
 
 ## Why Formikarya?
 
@@ -21,6 +21,7 @@
 - **Time survives a closed app.** When you return, elapsed real time is converted into simulation time and the same deterministic ticks are applied in batches. No estimates; the same engine runs.
 - **Six real species.** *Messor barbarus, Camponotus ligniperda, Formica rufa, Lasius niger, Pheidole pallidula, Tetramorium caespitum* — each with its own diet, life spans, temperature window, nest, nuptial-flight season and temperament.
 - **Real nests.** Every colony owns a 200×120 grid of excavated tunnels, queen/brood chambers, a food store and a midden. Workers dig new cells day by day; temperature and humidity vary cell by cell.
+- **Live full-screen observation (v1.1).** Open it from the “Watch live in full screen” button on the Garden or on a colony sheet. The sky follows the simulated hour and weather with a sun or moon, stars, hills and grass. Foragers patrol the surface around the nest entrance while the queen and traced ants walk between real chambers below. Drag sideways to travel through the nest; switch between all six colonies from the bottom strip. There are no controls except leaving.
 - **Exact population, traced individuals.** Population is kept precisely as cohort counts. Every queen is a real individual; up to 48 workers are shown as a “traced sample” with age, energy, task and position. This avoids simulating a hundred thousand moving sprites, without making the observation shallow.
 - **Hunger, disease, warfare, a queen duel.** Stress, protein debt, fungal/mite outbreaks, waste load, adaptive soldier production, territorial fights, orphaning and colony collapse are modelled by explicit rules.
 - **Offline science.** **2,214 offline notes** ship inside the app: 14 curated species notes + 2,200 GBIF Backbone records for 1,100 accepted ant species. Every fact carries its source. No network request is ever made.
@@ -29,21 +30,19 @@
 
 ## Screenshots
 
-| Garden — living field map | Nest cutaway — drag & pinch | Colonies |
+| Live full-screen observation — Turkish | Live full-screen observation — English | Nest cutaway — drag & pinch |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/home_en.png" width="270" alt="English Garden screen" /> | <img src="docs/screenshots/detail_en.png" width="270" alt="Nest cutaway" /> | <img src="docs/screenshots/colonies_en.png" width="270" alt="Colony cards" /> |
-| **Species — with confidence** | **Timeline** | **Settings** |
-| <img src="docs/screenshots/species_en.png" width="270" alt="Species sheet" /> | <img src="docs/screenshots/timeline_tr.png" width="270" alt="Timeline" /> | <img src="docs/screenshots/settings_en.png" width="270" alt="Settings" /> |
-
-<img src="docs/screenshots/notif_tr.png" width="300" align="right" alt="A small note notification" />
+| <img src="docs/screenshots/live_tr.png" width="270" alt="Turkish live full-screen observation" /> | <img src="docs/screenshots/live_en.png" width="270" alt="English live full-screen observation" /> | <img src="docs/screenshots/detail_en.png" width="270" alt="Nest cutaway" /> |
+| **Garden — living field map** | **Colonies** | **Species — with confidence** |
+| <img src="docs/screenshots/home_en.png" width="270" alt="English Garden screen" /> | <img src="docs/screenshots/colonies_en.png" width="270" alt="Colony cards" /> | <img src="docs/screenshots/species_en.png" width="270" alt="Species sheet" /> |
+| **Timeline** | **Settings** | **A small note** |
+| <img src="docs/screenshots/timeline_tr.png" width="270" alt="Timeline" /> | <img src="docs/screenshots/settings_en.png" width="270" alt="Settings" /> | <img src="docs/screenshots/notif_tr.png" width="270" alt="A small note notification" /> |
 
 **Small notes:** occasional true facts about ants. Each notification carries its source and asks nothing of you. Try “Send a sample note” in Settings.
 
-<br clear="right" />
-
 ## Install
 
-1. Download `formikarya-v1.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
+1. Download `formikarya-v1.1.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
 2. Allow installation from this source if Android asks; install the APK.
 3. On first launch Android asks for notification permission. If you decline, the world still runs; only the small notes stay quiet.
 4. You may close the app. On your return Formikarya has already caught up with the elapsed time.
@@ -53,25 +52,26 @@
 ## Tests
 
 ```text
-.\gradlew.bat test :core:data:testDebugUnitTest
+.\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest
 BUILD SUCCESSFUL
 
-76 tests, 0 failed, 0 skipped (67 JVM + 9 Android instrumentation)
+81 tests, 0 failed, 0 skipped (71 JVM + 10 Android instrumentation)
   JVM
     :core:domain      44 tests — model, species catalog, calendar, physiology, nest, pheromones, disease, combat
     :core:simulation  20 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch
     :core:data         3 tests — binary codec, exact round-trip, same-future restoration, corrupt input rejected
+    :app               4 tests — live route planner: BFS paths on excavated cells, surface/underground roles, different chamber targets
   Android instrumentation (API 36 emulator)
-    :app               5 tests — Garden, speed controls, colony detail + NestViewer, Timeline, Species/trivia, TR↔EN, sample-note button
+    :app               6 tests — Garden, speed controls, colony detail + NestViewer, Timeline, Species/trivia, TR↔EN, sample-note button, live view open/switch/exit
     :core:data         4 tests — Room checkpoint + journal, advancing a day, corrupt-snapshot recovery, wipe
 
 Android lint (app debug + app release + core:data): 0 errors.
-  app: 25 warnings; data: 8 warnings (dependency-update hints, plural suggestions, one icon-folder note)
+  app: 26 warnings; data: 8 warnings (dependency-update hints, plural suggestions, one icon-folder note)
 ```
 
-Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [docs/qa-v1.0.md](docs/qa-v1.0.md) (Turkish).
+Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [v1.1 QA](docs/qa-v1.1.0.md) · [v1.0 QA (archive)](docs/qa-v1.0.md) (Turkish).
 
-**Verified on an emulator (Android 16, 1080×2340):** debug APK install; Garden, Timeline, Species, Settings and colony detail; real nest-grid rendering; instant TR↔EN switching; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after a 25-second `force-stop` wait.
+**Verified on an emulator (Android 16, 1080×2340):** debug and release APK install; Garden, Timeline, Species, Settings, colony detail and live full-screen observation; real nest rendering; live day/night sky, walking individuals, sideways drag, switching all six colonies and restoring system bars on exit; instant TR↔EN switching; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after `force-stop` (tick 591→1286, 34,798 ms wall-clock delta).
 
 **Not yet measured / missing:** 60 FPS rendering and battery on a real Pixel 10 Pro XL; device time for an 8-hour 3600× offline catch-up; automated pinch-zoom gesture test (code and reset button exist); widget and photo mode; scientific calibration. Full risk list: [architecture](docs/architecture.md#10-açık-riskler).
 
@@ -135,6 +135,7 @@ Nest depth, temperature, humidity, aggression, foraging style, diapause, nuptial
 - Queen duels are a rare “nest raid” abstraction, not a daily event in real ants.
 - v1.0 persistence is checkpoint + journal, not fully normalized delta tables. An 8-hour 3600× catch-up is 576,000 ticks; device duration has not been measured.
 - The foreground service runs a 20 Hz loop in the background; Doze/battery behaviour still needs testing on real hardware.
+- Ants walking in the live view follow **render-layer visual routes**; those routes do not change the engine's numeric individuals. They are BFS paths over real excavated cells, and role/task determine the target chamber.
 - Widget and photo mode are out of scope for v1.0.
 - Low-confidence `[T]`/`[M]` species fields need field/measurement data.
 

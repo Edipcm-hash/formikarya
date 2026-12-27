@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +79,7 @@ fun ColonyDetailScreen(
     colony: Colony,
     world: WorldState,
     onBack: () -> Unit,
+    onLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -181,6 +183,24 @@ fun ColonyDetailScreen(
                 DotLegend(chamberLabel(ChamberType.LARVA_CHAMBER, language), chamberColor(ChamberType.LARVA_CHAMBER))
                 DotLegend(chamberLabel(ChamberType.PUPA_CHAMBER, language), chamberColor(ChamberType.PUPA_CHAMBER))
                 DotLegend(chamberLabel(ChamberType.MIDDEN, language), chamberColor(ChamberType.MIDDEN))
+            }
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                onClick = onLive,
+                modifier = Modifier.fillMaxWidth().testTag("live_open_button"),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.primary,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Fullscreen, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text(text(R.string.live_open), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    Text("→", style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
         item {
