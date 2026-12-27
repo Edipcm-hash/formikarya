@@ -169,6 +169,97 @@ object WorldInitializer {
     }
 
     /**
+     * v2.0 göçü: v1.4’ten gelen altı kolonili dünyayı silmeden 24 koloniye tamamlar. Eski
+     * kolonilerin nüfusu, yuvaları, besinleri ve komşulukları korunur; yalnızca eksik 18 koloni
+     * kendi yuva/örnek/tarihçe kayıtlarıyla eklenir. Yeni koloniler için ayrı ve deterministik
+     * bir türetilmiş RNG kullanılır; motorun devam eden rastgelelik durumu değişmez.
+     */
+    fun upgradeToFullColonies(world: WorldState) {
+        val speciesIds = SpeciesCatalog.all.map { it.id }
+        val target = speciesIds.size * 4
+        val oldCount = world.colonies.size
+        if (oldCount >= target) return
+        val rng = SplitMix64(world.seed xor 0x4C4F445F56323021L)
+        val entrances = allocateEntrances(world.config.copy(coloniesPerSpecies = 4))
+        val added = ArrayList<Colony>(target - oldCount)
+        for (slot in oldCount until target) {
+            val speciesId = speciesIds[slot % speciesIds.size]
+            val profile = SpeciesCatalog.require(speciesId)
+            val starter = starters.getValue(speciesId)
+            val traits = sampleTraits(profile, rng)
+            val depthCm = rng.nextDoubleInRange(profile.nestDepthCm.first.toDouble(), profile.nestDepthCm.last.toDouble())
+            val nest = NestArchitect.create(profile, depthCm, starter.nonQueenAdults, world.config.nestWidth, world.config.nestHeight)
+            val counts = CasteCounts(
+                queens = starter.queens, workers = starter.workers, soldiers = starter.soldiers,
+                scouts = starter.scouts, nurses = starter.nurses,
+            )
+            val colony = Colony(
+                id = world.newId(), profile = profile, entrance = entrances[slot], nest = nest,
+                pheromones = PheromoneMap(world.config.fieldWidth, world.config.fieldHeight),
+                traits = traits, counts = counts, foundedTick = world.tick,
+                morale = 0.82, health = 0.95, stress = 0.10,
+            )
+            val queenCell = nest.representativeCell(ChamberType.QUEEN_CHAMBER)
+                ?: GridPoint(nest.width / 2, nest.height / 2)
+            repeat(starter.queens) {
+                colony.ants.add(
+                    Ant(
+                        id = world.newId(), colonyId = colony.id, role = AntRole.QUEEN,
+                        ageDays = traits.queenLifespanDays * (0.08 + rng.nextDouble() * 0.12),
+                        energy = 1.0, task = AntTask.QUEEN, position = queenCell, health = 0.97,
+                        carriedLoad = null, fieldPosition = null, representative = false,
+                    ),
+                )
+            }
+            addInitialBrood(colony, starter.queens, rng) { world.newId() }
+            nest.refreshMicroclimate(
+                surfaceTemperatureC = world.environment.airTemperatureC,
+                deepTemperatureC = world.environment.deepSoilTemperatureC,
+                surfaceHumidityPercent = world.environment.humidityPercent,
+                deepHumidityPercent = (world.environment.humidityPercent + 14.0).coerceAtMost(96.0),
+            )
+            seedInitialFood(colony)
+            world.colonies.add(colony)
+            added.add(colony)
+        }
+        val ids = world.colonies.map { it.id }
+        for (colony in world.colonies) colony.ensureRivalEntries(ids)
+        val maxDistance = hypot(
+            (world.config.fieldWidth - 1).toDouble(),
+            (world.config.fieldHeight - 1).toDouble(),
+        ).coerceAtLeast(1.0)
+        for (i in world.colonies.indices) {
+            for (j in i + 1 until world.colonies.size) {
+                if (i < oldCount && j < oldCount) continue
+                val a = world.colonies[i]
+                val b = world.colonies[j]
+                val distance = hypot(
+                    (a.entrance.x - b.entrance.x).toDouble(),
+                    (a.entrance.y - b.entrance.y).toDouble(),
+                )
+                val proximity = (1.0 - distance / maxDistance).coerceIn(0.0, 1.0)
+                val aggression = (a.profile.aggressionLevel + b.profile.aggressionLevel) / 20.0
+                val initial = (0.03 + 0.28 * proximity.pow(1.3) * (0.35 + 0.85 * aggression)).coerceIn(0.025, 0.235)
+                a.rivalryWith(b.id).hostility = initial
+                b.rivalryWith(a.id).hostility = initial
+            }
+        }
+        world.ground.ensureColonyCapacity(target)
+        for (colony in added) {
+            RepresentativeSampler.ensure(world, colony, rng, world.config.focalAntsPerColony)
+            world.emit(
+                SimEvent(
+                    id = world.newId(), tick = world.tick, type = EventType.COLONY_FOUNDED,
+                    importance = EventImportance.INFO, colonyId = colony.id,
+                    data = mapOf("species" to colony.profile.binomial),
+                ),
+            )
+            colony.stats.maxPopulation = colony.totalPopulation()
+            colony.history.add(SimulationSnapshots.sample(colony, world.tick, 0))
+        }
+    }
+
+    /**
      * v1.3: Komşuluk gerilimi sıfırdan başlamaz. Saha girişleri birbirine yakın ve saldırgan
      * türler ilk günden “gergin” komşular olarak doğar; sınır temasları bu eşikten büyür.
      * Bilinçli olarak RNG tüketmez, böylece dünya kurulumunun diğer determinstik akışı değişmez.

@@ -68,12 +68,20 @@ class ForagingGround(
     val patches: MutableList<FoodPatch>,
     colonyCount: Int,
 ) {
-    val influence: Array<FloatArray> = Array(colonyCount) { FloatArray(width * height) }
+    var influence: Array<FloatArray> = Array(colonyCount) { FloatArray(width * height) }
+        private set
     private val dailyHarvesters: MutableList<MutableSet<Long>> = MutableList(patches.size) { mutableSetOf() }
     private val offeredFood: ArrayDeque<FoodOffering> = ArrayDeque()
 
     private fun index(x: Int, y: Int): Int = y * width + x
     fun inBounds(x: Int, y: Int): Boolean = x in 0 until width && y in 0 until height
+
+    /** v2.0 göçü: eski altı kolonili kayda yeni koloniler eklenirken etki haritalarını büyütür. */
+    fun ensureColonyCapacity(count: Int) {
+        if (count <= influence.size) return
+        val old = influence
+        influence = Array(count) { index -> if (index < old.size) old[index] else FloatArray(width * height) }
+    }
 
     fun patchById(id: Long): FoodPatch? = patches.firstOrNull { it.id == id }
 

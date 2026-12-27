@@ -38,6 +38,7 @@ import com.formicarium.domain.model.WorldConfig
 import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.species.SpeciesCatalog
 import com.formicarium.simulation.SimulationState
+import com.formicarium.simulation.WorldInitializer
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
@@ -293,7 +294,9 @@ object SimulationStateCodec {
         val nextId = input.readLong()
         val lastDay = input.readLong()
         val lastYear = input.readInt()
-        val config = readConfig(input, version)
+        val rawConfig = readConfig(input, version)
+        // v2.0 göçü: v1.4 kayıtları altı koloniyi korur ama eksik 18 koloni eklenerek tamamlanır.
+        val config = if (version < 3) rawConfig.copy(coloniesPerSpecies = 4) else rawConfig
         val env = readEnvironment(input, version)
         val ground = readGround(input, version)
         val colonyCount = input.readInt()
@@ -328,6 +331,7 @@ object SimulationStateCodec {
         // v1.2: eski kayıtlarda altı türün yuvaları aynı temel plandaydı. İstatistikleri
         // silmeden türlere özgü mimariye yükselt (güncel yuvalar için no-op).
         NestArchitect.upgradeLegacyGeometry(world)
+        if (version < 3) WorldInitializer.upgradeToFullColonies(world)
         return SimulationState(world, rngState, carry)
     }
 

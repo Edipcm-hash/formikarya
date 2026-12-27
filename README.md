@@ -2,18 +2,18 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, izleyebildiğiniz ama kontrol edemediğiniz canlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-2.0.1-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.2-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
-[![Tests](https://img.shields.io/badge/tests-109%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
+[![Tests](https://img.shields.io/badge/tests-110%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Sürüm notları 2.0.1](docs/release-notes-v2.0.1.md) · [QA 2.0.1](docs/qa-v2.0.1.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
+[English README](README.en.md) · [Sürüm notları 2.0.2](docs/release-notes-v2.0.2.md) · [QA 2.0.2](docs/qa-v2.0.2.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
 ## 2.0’da ne var?
 
-- **24 kolonili yeni dünya:** Yeni kurulan dünyalar altı türden dörder koloniyle başlar. Yuvalar 1 km²’lik sahanın 24 sitesine, 4×6 takımyıldızı düzeninde yerleşir. Her koloninin 23 komşusu vardır. Eski v1.4 kayıtları okunur ve altı kolonili dünyalarını korur.
+- **24 kolonili yeni dünya:** Yeni kurulan dünyalar altı türden dörder koloniyle başlar. Yuvalar 1 km²’lik sahanın 24 sitesine, 4×6 takımyıldızı düzeninde yerleşir. Her koloninin 23 komşusu vardır. Eski v1.4 kayıtları okunur; eski altı koloni korunarak dünya 24 koloniye tamamlanır.
 - **Saha · Atlas · Defter · Ayarlar:** Saha canlı gözlem alanı; Atlas 24 koloninin listesi ve tür dosyaları; Defter zaman akışı ve kaynaklı notlar; Ayarlar bağlamsal kontroller. Bütün arayüz Türkçe ve İngilizce.
 - **Ekosistem:** Tek hava modeli ve ayrı RNG akışı; yağmur, kuraklık, sıcak dalgası, soğuk hava, kar. Diapause ve ateşkes, yağmur sonrası nuptial uçuşlar, yalnız Lasius/Formica’da yaprak biti çiftlikleri, kraliçe veraseti, besin bozulması.
 - **WorldFrame + komut kuyruğu:** Motor her değişimde değişmez dünya karesi yayınlar; dış besin `WorldCommand.OfferFood` kuyruğuyla işlenir. (Eski ekranların bir kısmı hâlâ anlık dünya okuyor; bu geçiş sürüyor.)
@@ -26,7 +26,7 @@
 
 ## Kurulum
 
-1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.1.apk` dosyasını indirin.
+1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.2.apk` dosyasını indirin.
 2. Android’in bilinmeyen kaynaklardan uygulama yüklemeye izin vermesini gerekirse açın.
 3. İlk açılışta yeni 24 kolonili dünya kurulur. Uygulamayı kapatabilirsiniz; geri döndüğünüzde geçen sim zamanı toplu işlenir.
 
@@ -43,7 +43,7 @@
 
 Son yerel koşu:
 
-- **97 JVM testi, 0 başarısız** — 49 domain + 32 simulation + 4 data + 2 snapshot + 10 app
+- **98 JVM testi, 0 başarısız** — 49 domain + 33 simulation + 4 data + 2 snapshot + 10 app
 - **12 emülatör instrumentation testi, 0 başarısız** — 8 app (7 UI + not havuzu) + 4 Room/data
 - **Lint: 0 hata** (uyarılar sürüyor)
 - API 36 emülatörde 24 kolonili dünya, Atlas ve Nest Lens görsel olarak doğrulandı.
@@ -59,16 +59,16 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 - WorldFrame geçişi ve ayrı tasarım sistemi/tablet düzeni tamamlanmadı.
 - İlginç not havuzu 2.0.1’de 122 kaynaklı nota çıktı; 2.0.0 APK’sında 32’ydi.
 - Macrobenchmark, FPS/pil ölçümü, gerçek v1.4 snapshot fixture’ları yok; ilk açılış emülatörde 30–40 s sürdü.
-- v1.4’ten yükselen kayıtlar altı kolonide kalır.
+- v1.4 kayıtlarının 24 koloniye göçü kodla eklendi; gerçek eski snapshot fixture’ıyla uçtan uca test hâlâ yok.
 - Widget, PNG dışa aktarma, klip, klavye kısayolları ve ek türler 2.1’e bırakıldı.
 
 ## APK
 
-`artifacts/formikarya-v2.0.1.apk` · 14.142.097 bayt
+`artifacts/formikarya-v2.0.2.apk` · 14.142.093 bayt
 
-SHA-256: `193b6081faddc5097811d1f1692a310bf3cd252d695d105fe5e39c8941fb63af`
+SHA-256: `dc4e384dad365dbf05fae537d14fea68292b7cacc53e9a5aa345e8dfe02480d9`
 
-Paket: `com.formicarium.app` · versionName `2.0.1` · versionCode `7` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
+Paket: `com.formicarium.app` · versionName `2.0.2` · versionCode `8` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
 
 ## Lisans
 

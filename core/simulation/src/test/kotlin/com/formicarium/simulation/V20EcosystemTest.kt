@@ -208,4 +208,22 @@ class V20EcosystemTest {
         val second = engine.advance(WorldInitializer.create(31337L, config), day)
         assertEquals(SimulationFingerprint.digest(advanced), SimulationFingerprint.digest(second))
     }
+
+    @Test
+    fun `legacy six colony world gains eighteen colonies without losing its old colonies`() {
+        val state = WorldInitializer.create(31337L)
+        val world = state.world
+        assertEquals(6, world.colonies.size)
+        val originalIds = world.colonies.map { it.id }.toSet()
+        val originalWorkers = world.colonies.associate { it.id to it.counts.workers }
+        WorldInitializer.upgradeToFullColonies(world)
+        assertEquals(24, world.colonies.size)
+        assertTrue(world.colonies.map { it.id }.containsAll(originalIds))
+        for (id in originalIds) assertEquals(originalWorkers[id], world.colony(id)!!.counts.workers)
+        assertTrue(world.colonies.all { it.rivals.size == 23 })
+        assertEquals(24, world.colonies.map { it.entrance }.toSet().size)
+        assertEquals(24, world.ground.influence.size)
+        val advanced = engine.advance(state, 1L)
+        assertEquals(24, advanced.world.colonies.size)
+    }
 }

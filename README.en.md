@@ -2,16 +2,16 @@
 
 **A world that runs on its own.** A living colony simulation of six real ant species that you can watch but cannot control.
 
-[![Version](https://img.shields.io/badge/version-2.0.1-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
-[![Tests](https://img.shields.io/badge/tests-109%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
+[![Version](https://img.shields.io/badge/version-2.0.2-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Tests](https://img.shields.io/badge/tests-110%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 
-[Türkçe README](README.md) · [Release notes 2.0.1](docs/release-notes-v2.0.1.md) · [QA 2.0.1 (Turkish)](docs/qa-v2.0.1.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
+[Türkçe README](README.md) · [Release notes 2.0.2](docs/release-notes-v2.0.2.md) · [QA 2.0.2 (Turkish)](docs/qa-v2.0.2.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
 ## What is in 2.0?
 
-- **A 24-colony new world:** new worlds begin with four colonies from each of six species. Nests occupy 24 sites in a 4×6 constellation over a 1 km² field; every colony has 23 neighbours. v1.4 saves remain readable and keep their six-colony world.
+- **A 24-colony new world:** new worlds begin with four colonies from each of six species. Nests occupy 24 sites in a 4×6 constellation over a 1 km² field; every colony has 23 neighbours. v1.4 saves remain readable; their six colonies are kept and the world is completed to 24.
 - **Field · Atlas · Journal · Settings:** Field is the live observation space; Atlas lists the 24 colonies and species dossiers; Journal holds the diary timeline and sourced notes. Full Turkish/English interface.
 - **Ecosystem:** one weather model with its own RNG stream; rain, drought, heatwave, cold snap and snow. Diapause and truces, rain-triggered nuptial flights, aphid farms only for Lasius/Formica, queen succession and food spoilage.
 - **WorldFrame + command queue:** the engine publishes an immutable world frame on every change; external feeding goes through `WorldCommand.OfferFood`. Some legacy screens still read the live world; migration is incomplete.
@@ -24,7 +24,7 @@
 
 ## Install
 
-Download `formikarya-v2.0.1.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
+Download `formikarya-v2.0.2.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
 
 ## Tests
 
@@ -35,7 +35,7 @@ Download `formikarya-v2.0.1.apk` from [Releases](https://github.com/Edipcm-hash/
 .\gradlew.bat :app:lintDebug :core:data:lintDebug --console=plain
 ```
 
-Latest local run: **97 JVM tests + 12 emulator instrumentation tests, 0 failures; lint 0 errors.** GitHub Actions runs JVM tests, lint and an API 36 emulator job.
+Latest local run: **98 JVM tests + 12 emulator instrumentation tests, 0 failures; lint 0 errors.** GitHub Actions runs JVM tests, lint and an API 36 emulator job.
 
 ## Known limits
 
@@ -46,16 +46,16 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 - WorldFrame migration, a separate design-system module and tablet layouts are incomplete.
 - The interesting-note pool grew to 122 sourced notes in 2.0.1 (it was 32 in the 2.0.0 APK).
 - No Macrobenchmark, FPS/battery measurement or real v1.4 snapshot fixtures; first launch took 30–40 s on the emulator.
-- Upgraded v1.4 saves remain at six colonies.
+- Upgrading a v1.4 save to 24 colonies is implemented, but has not yet been tested end-to-end with a real legacy snapshot fixture.
 - Widget, PNG export, clip recording, keyboard shortcuts and extra species are deferred to 2.1.
 
 ## APK
 
-`artifacts/formikarya-v2.0.1.apk` · 14,142,097 bytes
+`artifacts/formikarya-v2.0.2.apk` · 14,142,093 bytes
 
-SHA-256: `193b6081faddc5097811d1f1692a310bf3cd252d695d105fe5e39c8941fb63af`
+SHA-256: `dc4e384dad365dbf05fae537d14fea68292b7cacc53e9a5aa345e8dfe02480d9`
 
-Package `com.formicarium.app` · versionName `2.0.1` · versionCode `7` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
+Package `com.formicarium.app` · versionName `2.0.2` · versionCode `8` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
 
 ## License
 
