@@ -71,10 +71,11 @@ import com.formicarium.app.ui.theme.SoilMid
 import com.formicarium.app.ui.theme.speciesAccent
 import com.formicarium.app.ui.theme.LocalFormikaryaSizing
 import com.formicarium.app.ui.weatherLabel
-import com.formicarium.domain.model.Colony
 import com.formicarium.domain.model.ColonyStatus
 import com.formicarium.domain.model.ObservationRate
-import com.formicarium.domain.model.WorldState
+import com.formicarium.domain.species.SpeciesCatalog
+import com.formicarium.snapshot.ColonyFrame
+import com.formicarium.snapshot.WorldFrame
 import com.formicarium.domain.rules.CalendarRules
 import com.formicarium.domain.rules.ColonyBiology
 
@@ -82,15 +83,15 @@ import com.formicarium.domain.rules.ColonyBiology
 fun HomeScreen(
     ui: AppUiState,
     prefs: AppPreferences,
-    world: WorldState,
+    frame: WorldFrame,
     onRate: (ObservationRate) -> Unit,
     onColony: (Long) -> Unit,
     onLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
-    val calendar = remember(world.tick) { CalendarRules.at(world.tick) }
-    val alive = world.colonies.count { it.alive }
+    val calendar = remember(frame.tick) { CalendarRules.at(frame.tick) }
+    val alive = frame.colonies.count { it.alive }
     val sizing = LocalFormikaryaSizing.current
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
@@ -98,7 +99,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { HeroHeader(world, calendar, prefs.rate, onRate) }
+        item { HeroHeader(frame, calendar, prefs.rate, onRate) }
         item {
             SoftCard(modifier = Modifier.padding(horizontal = 20.dp)) {
                 SectionHeader(
@@ -107,7 +108,7 @@ fun HomeScreen(
                     subtitle = text(R.string.home_field_subtitle),
                 )
                 Spacer(Modifier.height(14.dp))
-                FieldCanvas(world)
+                FieldCanvas(frame)
                 Spacer(Modifier.height(13.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     DotLegend(text(R.string.legend_seeds), SeedGold)
@@ -141,11 +142,11 @@ fun HomeScreen(
         item {
             SectionHeader(
                 title = text(R.string.home_colonies_title),
-                subtitle = text(R.string.home_colonies_subtitle, alive, world.colonies.size),
+                subtitle = text(R.string.home_colonies_subtitle, alive, frame.colonies.size),
                 modifier = Modifier.padding(horizontal = 22.dp),
             )
         }
-        itemsIndexed(world.colonies, key = { _, colony -> colony.id }) { index, colony ->
+        itemsIndexed(frame.colonies, key = { _, colony -> colony.id }) { index, colony ->
             ColonyCard(
                 colony = colony,
                 index = index,
@@ -168,13 +169,13 @@ fun HomeScreen(
 
 @Composable
 private fun HeroHeader(
-    world: WorldState,
+    frame: WorldFrame,
     calendar: com.formicarium.domain.rules.SimCalendar,
     rate: ObservationRate,
     onRate: (ObservationRate) -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    val env = world.environment
+    val env = frame.environment
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -276,23 +277,24 @@ private fun clock(calendar: com.formicarium.domain.rules.SimCalendar): String =
 
 @Composable
 private fun ColonyCard(
-    colony: Colony,
+    colony: ColonyFrame,
     index: Int,
     language: com.formicarium.app.i18n.AppLanguage,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = speciesAccent(index)
-    val statusColor = when (colony.status) {
-        ColonyStatus.ACTIVE -> MaterialTheme.colorScheme.primary
-        ColonyStatus.ORPHANED -> MaterialTheme.colorScheme.tertiary
-        ColonyStatus.COLLAPSED -> MaterialTheme.colorScheme.error
+    val profile = SpeciesCatalog.require(colony.species)
+    val statusColor = when {
+        !colony.alive -> MaterialTheme.colorScheme.error
+        colony.queens == 0 -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
     }
-    val adults = colony.counts.adults
-    val target = colony.traits.maturePopulationTarget.coerceAtLeast(1)
+    val adults = colony.adults
+    val target = colony.maturePopulationTarget.coerceAtLeast(1)
     val maturity = (adults.toFloat() / target).coerceIn(0f, 1f)
-    val demand = ColonyBiology.energyDemandPerDay(colony).coerceAtLeast(0.001)
-    val foodDays = colony.foodTotalWde() / demand
+    val demand = colony.energyDemandPerDay.coerceAtLeast(0.001)
+    val foodDays = colony.foodTotalWde / demand
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().testTag("colony_card"),
@@ -315,14 +317,14 @@ private fun ColonyCard(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = colony.profile.binomial,
+                        text = profile.binomial,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontStyle = FontStyle.Italic,
                     )
                     Spacer(Modifier.height(1.dp))
                     Text(
-                        text = speciesName(colony.profile, language),
+                        text = speciesName(profile, language),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -330,15 +332,15 @@ private fun ColonyCard(
                     )
                     Spacer(Modifier.height(9.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusPill(text = statusLabel(language, colony.alive, colony.counts.queens), color = statusColor)
-                        if (colony.counts.queens > 1) {
+                        StatusPill(text = statusLabel(language, colony.alive, colony.queens), color = statusColor)
+                        if (colony.queens > 1) {
                             Text(
-                                text = text(R.string.colony_queens, colony.counts.queens),
+                                text = text(R.string.colony_queens, colony.queens),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (colony.infection.type != com.formicarium.domain.model.InfectionType.NONE) {
+                        if (colony.hasInfection) {
                             Box(Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
                         }
                     }
@@ -356,7 +358,7 @@ private fun ColonyCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StatCell(text(R.string.colony_population), formatNumber(adults, language), Modifier.weight(1f))
-                StatCell(text(R.string.colony_brood), formatNumber(colony.broodCount, language), Modifier.weight(1f))
+                StatCell(text(R.string.colony_brood), formatNumber(colony.brood, language), Modifier.weight(1f))
                 StatCell(text(R.string.colony_food_days), text(R.string.colony_days_short, formatNumber(foodDays, language, 1)), Modifier.weight(1.15f))
                 StatCell(text(R.string.colony_territory), formatPercent(colony.territoryShare, language), Modifier.weight(1f), accent = accent)
             }

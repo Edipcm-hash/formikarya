@@ -4,11 +4,13 @@ import com.formicarium.domain.model.Colony
 import com.formicarium.domain.model.EventImportance
 import com.formicarium.domain.model.EventType
 import com.formicarium.domain.model.FoodKind
+import com.formicarium.domain.model.InfectionType
 import com.formicarium.domain.model.RivalryPhase
 import com.formicarium.domain.model.Season
 import com.formicarium.domain.model.SpeciesId
 import com.formicarium.domain.model.Weather
 import com.formicarium.domain.model.WorldState
+import com.formicarium.domain.rules.ColonyBiology
 
 /**
  * Formikarya 2.0 — UI ve render katmanının gördüğü değişmez dünya fotoğrafı.
@@ -26,6 +28,8 @@ data class WorldFrame(
     val foods: List<FoodFrame>,
     val relations: List<RelationFrame>,
     val events: List<EventFrame>,
+    val fieldWidth: Int = 60,
+    val fieldHeight: Int = 40,
 ) {
     companion object {
         val EMPTY = WorldFrame(
@@ -37,6 +41,7 @@ data class WorldFrame(
                 humidityPercent = 0.0, rainfallMm = 0.0, daylightHours = 0.0,
             ),
             colonies = emptyList(), foods = emptyList(), relations = emptyList(), events = emptyList(),
+            fieldWidth = 60, fieldHeight = 40,
         )
     }
 }
@@ -69,6 +74,11 @@ data class ColonyFrame(
     val territoryShare: Double,
     val alive: Boolean,
     val foundedTick: Long,
+    /** v2.0: Saha ana ekranının kart ve okuma-yüzü için önceden hesaplanmış değişmez alanlar. */
+    val queens: Int = 0,
+    val maturePopulationTarget: Int = 1,
+    val energyDemandPerDay: Double = 0.0,
+    val hasInfection: Boolean = false,
 )
 
 data class FoodFrame(
@@ -158,6 +168,8 @@ object FrameProjector {
             events = world.events.takeLast(EVENT_FRAME_LIMIT).map {
                 EventFrame(it.id, it.tick, it.type, it.importance, it.colonyId, it.otherColonyId, it.data.toMap())
             },
+            fieldWidth = world.config.fieldWidth,
+            fieldHeight = world.config.fieldHeight,
         )
     }
 
@@ -169,6 +181,10 @@ object FrameProjector {
             foodTotalWde = food.total(),
             morale = morale, health = health, stress = stress,
             territoryShare = territoryShare, alive = alive, foundedTick = foundedTick,
+            queens = counts.queens,
+            maturePopulationTarget = traits.maturePopulationTarget,
+            energyDemandPerDay = ColonyBiology.energyDemandPerDay(this),
+            hasInfection = infection.type != InfectionType.NONE,
         )
     }
 

@@ -151,7 +151,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                         Box(Modifier.fillMaxSize().padding(padding)) {
                             when (selectedTab) {
                                 MainTab.FIELD -> HomeScreen(
-                                    ui = ui, prefs = prefs, world = world,
+                                    ui = ui, prefs = prefs, frame = frame ?: WorldFrame.EMPTY,
                                     onRate = viewModel::setRate,
                                     onColony = { selectedColonyId = it },
                                     onLive = {
