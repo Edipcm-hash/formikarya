@@ -1,0 +1,150 @@
+# Formikarya
+
+**Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, müdahale edemediğiniz ama dikkatle izleyebileceğiniz gerçek zamanlı koloni simülasyonu.
+
+[![Version](https://img.shields.io/badge/version-1.0.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
+[![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#mimari)
+[![Tests](https://img.shields.io/badge/tests-67%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
+[![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
+
+[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md)
+
+![Formikarya tanıtım görseli](docs/media/banner.png)
+
+> **Formikarya bir oyun değil.** Besin ekleyemez, koloni kuramaz, savaş başlatamaz, kraliçeyi değiştiremezsiniz. Yalnızca izler, dil seçer, zaman hızını değiştirir ve yuva kesitini yakınlaştırırsınız. Dünya siz yokken de işlemeye devam eder.
+
+## Neden Formikarya?
+
+- **Gerçek zamanlı ama nazik.** Saniyede 20 kez uyanan bir sürücü motoru ilerletir; ekran 60 FPS'te, ayrı bir ritimde çizilir. 1×, 60× ve 3600× gözlem hızları vardır.
+- **Uygulama kapalıyken de ilerler.** Geri döndüğünüzde geçen süre hesaplanır; aynı deterministik tick'ler toplu hâlde işlenir. Tahmin yok, aynı motor çalışır.
+- **Altı gerçek tür.** *Messor barbarus, Camponotus ligniperda, Formica rufa, Lasius niger, Pheidole pallidula, Tetramorium caespitum*. Hepsi kendi diyeti, ömrü, sıcaklık aralığı, yuvası, uçuş mevsimi ve mizacıyla gelir.
+- **Gerçek yuvalar.** Her koloninin 200×120 ızgarasında kazılmış tüneller, kraliçe/yumurta/larva/pupa odaları, besin deposu ve çöp odası vardır. İşçiler gün geçtikçe yeni hücreler kazar; sıcaklık ve nem hücre hücre değişir.
+- **Kesin nüfus, izlenen bireyler.** Nüfus kohort sayımlarıyla kesin tutulur. Kraliçeler her zaman gerçek bireydir; işçi sınıflarından en fazla 48 tanesi yaş, enerji, görev ve konumla “izlenen örnek” olarak gösterilir. Yüz binlerce işçiyi tek tek çizmenin pil maliyeti yoktur, ama gözlem yüzeysel değildir.
+- **Açlık, hastalık, savaş, kraliçe düellosu.** Stres, protein açığı, mantar/akar salgınları, çöp yükü, adaptif asker üretimi, bölge kavgası, yetim kalma ve çöküş gerçek kurallarla modellenir.
+- **Çevrimdışı bilim.** Uygulamanın içinde **2.214 çevrimdışı not** vardır: 14 özenli tür notu + GBIF Backbone Taxonomy'den 1.100 kabul edilmiş karınca türü için 2.200 kayıt. Her not kaynağını taşır; hiçbir ağ isteği yapılmaz.
+- **İki dil, anında geçiş.** Bütün arayüz, olay günlüğü, bildirimler, tür sayfaları ve notlar Türkçe ve İngilizce'dir. Dil ayarlardan anında değişir; koloni bunu fark etmez.
+- **Yerel ve özel.** Dünya yalnızca cihazda saklanır. Hesap, sunucu, reklam, ağ izni yoktur.
+
+## Ekran görüntüleri
+
+| Bahçe — canlı alan haritası | Yuva kesiti — sürükle, yakınlaştır | Koloniler |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/home_tr.png" width="270" alt="Türkçe Bahçe ekranı" /> | <img src="docs/screenshots/detail_tr.png" width="270" alt="Yuva kesiti" /> | <img src="docs/screenshots/colonies_tr.png" width="270" alt="Koloni kartları" /> |
+| **Türler — veri güveniyle** | **Zaman Çizelgesi** | **Ayarlar** |
+| <img src="docs/screenshots/species_tr_sheet.png" width="270" alt="Tür sayfası" /> | <img src="docs/screenshots/timeline_en.png" width="270" alt="Zaman çizelgesi" /> | <img src="docs/screenshots/settings_tr.png" width="270" alt="Ayarlar" /> |
+
+<img src="docs/screenshots/notif_tr.png" width="300" align="right" alt="Minik not bildirimi" />
+
+**Minik notlar:** Arada sırada gelen gerçek karınca bilgileri. Bildirim, kaynağını da taşır; başka bir şey istemez. Ayarlardaki “Örnek bir not gönder” ile hemen deneyebilirsiniz.
+
+<br clear="right" />
+
+## Kurulum
+
+1. [En son sürüm sayfasından](https://github.com/Edipcm-hash/formikarya/releases/latest) `formikarya-v1.0.apk` dosyasını indirin.
+2. Android'in bilinmeyen kaynaklardan yüklemeye izin vermesini gerekirse açın; APK'yı kurun.
+3. İlk açılışta bildirim izni istenir. İzin vermezseniz dünya yine çalışır; yalnızca “minik notlar” sessiz kalır.
+4. Uygulamayı kapatabilirsiniz. Geri döndüğünüzde Formikarya geçen zamanı kendi kendine işlemiş olur.
+
+**Gereksinimler:** Android 8.0 (API 26) veya üzeri. Uygulama API 36'ya (Android 16) karşı derlenmiştir. Kaynak koddan derlemek için JDK 21 ve Android SDK 36 gerekir.
+
+## Testler
+
+```text
+.\gradlew.bat test :core:data:testDebugUnitTest
+BUILD SUCCESSFUL
+
+67 test, 0 başarısız, 0 atlandı
+  :core:domain      44 test   — model, tür kataloğu, takvim, fizyoloji, yuva, feromon, hastalık, savaş
+  :core:simulation  20 test   — motor, kuluçka akışı, kraliçe ölümü/çöküş, savaş, açlık, 180 günlük koşu, offline batch
+  :core:data         3 test   — ikili kodek, tam tur eşitliği, geri yüklenen durumun aynı geleceği üretmesi, bozuk kayıt reddi
+```
+
+**Emülatörde doğrulananlar (Android 16, 1080×2340):** debug APK kurulumu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar ve koloni detayı; gerçek yuva kesitinin çizilmesi; TR↔EN anında dil geçişi; Room checkpoint'inin yazılması (tick, tohum, CRC); foreground service ve iki bildirim kanalı; “örnek not” bildirimi; `force-stop` sonrası 25 saniyelik beklemenin ardından offline yakalama ile zamanın doğru ilerlemesi.
+
+**Henüz ölçülmeyen/eksik olanlar:** Pixel 10 Pro XL üzerinde 60 FPS render ve pil tüketimi; 8 saatlik 3600× çevrimdışı yakalama süresi; pinch-zoom jestinin otomatik testi (kod ve sıfırlama düğmesi var); widget ve fotoğraf modu; bilimsel kalibrasyon. Ayrıntılı risk listesi [mimari dokümanında](docs/architecture.md#10-açık-riskler).
+
+## Mimari
+
+```
+:app          Compose · Material 3 · ViewModel · 20 Hz sürücü · Service · WorkManager · TR/EN
+   │
+:core:data    Room · SimulationRepository · SimulationStateCodec (GZIP'li, sürümlü ikili)
+   │
+:core:simulation   SplitMix64 · SimulationEngine · WorldInitializer · OfflineCatchUp · Fingerprint
+   │
+:core:domain  Saf Kotlin: türler, takvim, çevre, fizyoloji, yuva, feromon, hastalık, savaş
+```
+
+- **Zaman:** motor tick'i 180 sim saniyesi (3 sim dakikası); günde 480 tick. 3600× hızda 1 gerçek saniye = 1 sim saati = 20 tick. Kalıcı artık `carrySimSeconds` içinde taşınır.
+- **Determinizm:** tek rastgelelik kaynağı SplitMix64; motor duvar saati okumaz. Aynı tohum + aynı tick sayısı = aynı SHA-256 parmak izi. `WorldInitializer` her koloninin yaşam ömrü/hedef nüfus/gelişim gününü tür aralıklarından tohumlu RNG ile çeker.
+- **Kalıcılık:** Room'da `simulation_snapshot` (sıkıştırılmış tam durum), `event_journal` (yalnızca yeni olaylar) ve `history_journal` (günlük nüfus satırları) vardır. Tick başına yazma yoktur; tam checkpoint 20 saniyede bir veya ≥480 tick'te bir, tek transaction ile yazılır. Açılışta `now - savedAtEpochMs` farkı `BatchCatchUp` ile işlenir. Bu bir **checkpoint + jurnal** modelidir; tam normalize delta şeması v1.0'da yoktur.
+- **Arka plan:** `SimulationService` sürekli düşük öncelikli bildirimle süreci ayakta tutar (`specialUse` foreground service). `CheckpointWorker` 15 dakikada bir güvenlik ağı checkpoint'i alır; `TriviaWorker` 4 saatte bir (en az 3 saat arayla) izin/tercih varsa bir not gönderir.
+- **Ayrıntılar:** [Mimari](docs/architecture.md) · [Veri modeli](docs/data-model.md) · [Tick algoritması](docs/tick-algorithm.md) · [Tür parametreleri](docs/species-parameters.md).
+
+### Kaynak koddan derleme
+
+```powershell
+# Formikarya klasöründe
+$env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-21.0.13.102-hotspot'
+.\gradlew.bat test :core:data:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug
+# APK: app/build/outputs/apk/debug/app-debug.apk
+
+# İmzalı sürüm (keystore yolu ve parolaları ortam değişkenleriyle):
+# FORMIKARYA_KEYSTORE, FORMIKARYA_KEYSTORE_PASSWORD, FORMIKARYA_KEY_ALIAS, FORMIKARYA_KEY_PASSWORD
+.\gradlew.bat :app:assembleRelease
+```
+
+## Altı gerçek tür
+
+| Tür | Diyet | İşçi ömrü (gün) | Kraliçe (yıl) | Yumurta→işçi (gün) | Olgun koloni | Asker? |
+|:--|:--|:--|:--|:--|:--|:--|
+| *Messor barbarus* | Tohumcu | 180–365 | 15–20 | 42–70 | 8.000–23.000 | Evet (major) |
+| *Camponotus ligniperda* | Bal özü + av | 365–1.460 | 10–15 | 95–112 | 1.000–6.000 | Evet (major) |
+| *Formica rufa* | Bal özü + av | 365–1.825 | 20–25 | 42–56 | 100.000–400.000 | Hayır |
+| *Lasius niger* | Bal özü + av | 365–1.095 | 15–30 | 28–42 | 4.000–40.000 | Hayır |
+| *Pheidole pallidula* | Her şey yiyen | 120–365 | 8–12 | 28–35 | 600–6.000 | Evet (major) |
+| *Tetramorium caespitum* | Her şey yiyen | 180–365 | 10–15 | 49–56 | 3.000–31.000 | Hayır |
+
+Yuva derinliği, sıcaklık, nem, saldırganlık, toplayıcılık stratejisi, diapause, uçuş ayları, kraliçe başına yumurta sayısı ve tüm kaynak URL'leri [tür dokümanında](docs/species-parameters.md). Her hücre `[D]` doğrudan/ikincil kaynak, `[T]` türetilmiş, `[M]` model varsayımı diye işaretlidir.
+
+> **Önemli:** Şartnamedeki “işçi ömrü 30–180 gün” ve “kraliçe günde ~1000–2000 yumurta” genellemeleri bu türlerin çoğuna uymaz. *Formica rufa* işçileri 5 yıla kadar yaşayabilir; günlük 1000+ yumurta yalnızca büyük/çok kraliçeli kolonilerin toplamı olabilir. Tür biyolojisini kırpmamak için literatür aralıkları korundu. Ayrıca yuva derinliği, nem, sıcaklık ve saldırganlık gibi bazı alanlar ölçüm değil çalışma aralığı/model çıkarımıdır.
+
+## Bilim, kaynaklar ve lisans
+
+- **Uygulama kodu ve simülasyon:** MIT lisansı — [LICENSE](LICENSE).
+- **Tür parametreleri:** AntScout, AntWiki, Wikipedia ve Bruder & Gupta (1972) gibi kaynaklardan derlenen aralıklar. Bağlantılar ve güven işaretleri [docs/species-parameters.md](docs/species-parameters.md) içinde.
+- **Çevrimdışı notlar:** 14 özenli not (tür kaynakları) + 1.100 kabul edilmiş GBIF türü için 2.200 taksonomi/authorship kaydı. Veri: [GBIF Backbone Taxonomy](https://www.gbif.org/dataset/d7dddbf4-2cf0-4f39-9b2a-bb099caae36c), **CC BY 4.0**. Üretici betik: [tools/build_trivia.py](tools/build_trivia.py). Kayıtların kaynağı her notta yazılıdır; uygulama internete bağlanmaz.
+- **“%90 gerçekçilik” bir hedeftir, doğrulanmış iddia değildir.** Model varsayımları, ekolojik kalibrasyon ve saha doğrulaması hâlâ gereklidir.
+
+## Bilinen sınırlar
+
+- Besin bolluğu ve büyüme geri bildirimleri model varsayımlarıyla ayarlıdır; uzun koşularda taşma/çöküş dönemleri görülebilir. Bu bir ekosistem tahmini değil, gözlem simülasyonudur.
+- Kraliçe düellosu nadir bir “yuva baskını” soyutlamasıdır; gerçek karıncalarda günlük bir olay değildir.
+- v1.0 kalıcılığı checkpoint + jurnaldir; tam delta tabloları yoktur. 8 saatlik 3600× çevrimdışı süre 576.000 tick'tir; cihaz süresi ölçülmemiştir.
+- Foreground service arka planda 20 Hz döngüyü sürdürür; Android'in Doze/pil politikaları gerçek cihazda ayrıca test edilmelidir.
+- Widget ve fotoğraf modu v1.0 kapsamında değildir.
+- `[T]`/`[M]` işaretli düşük güvenli tür alanları saha/ölçüm verisiyle güncellenmelidir.
+
+## Proje yapısı
+
+```text
+Formicarium/
+├── app/                       Android uygulaması (Compose, MainActivity, Service, WorkManager, res/TR-EN)
+│   └── src/main/assets/trivia.tsv     2.214 çevrimdışı not
+├── core/
+│   ├── domain/                Saf Kotlin model + kurallar
+│   ├── simulation/            Motor, RNG, batch catch-up, dünyayı kurucu
+│   └── data/                  Room + repository + ikili kodek
+├── docs/                      Mimari, veri modeli, tick, türler, ekran görüntüleri, medya
+├── tools/                     build_trivia.py · make_visuals.py
+├── gradlew / gradlew.bat
+└── README.md · README.en.md · LICENSE
+```
+
+---
+
+**Formikarya** — *izle, karışma.* · [English](README.en.md)

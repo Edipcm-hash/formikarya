@@ -1,0 +1,130 @@
+package com.formicarium.domain.model
+
+import kotlin.math.floor
+import kotlin.math.max
+
+/**
+ * Dış ortamdaki bir besin yaması. Miktarlar WDE'dir; [regenerationPerDay] yalnızca uygun mevsim
+ * ve hava koşullarında günlük olarak eklenir.
+ */
+data class FoodPatch(
+    val id: Long,
+    val kind: FoodKind,
+    val position: FieldPoint,
+    var amountWde: Double,
+    val capacityWde: Double,
+    val regenerationPerDay: Double,
+)
+
+/**
+ * Altı koloninin ortak yem alanı. Besin yamaları paylaşılır; tükenirse diğer koloniler için de biter.
+ * [influence] her koloninin bölgede bıraktığı kimyasal/patrol etkisini taşır; günlük olarak
+ * çürür ve bölge payı bu haritadan hesaplanır.
+ */
+class ForagingGround(
+    val width: Int,
+    val height: Int,
+    val patches: MutableList<FoodPatch>,
+    colonyCount: Int,
+) {
+    val influence: Array<FloatArray> = Array(colonyCount) { FloatArray(width * height) }
+    private val dailyHarvesters: Array<MutableSet<Long>> = Array(patches.size) { mutableSetOf() }
+
+    private fun index(x: Int, y: Int): Int = y * width + x
+    fun inBounds(x: Int, y: Int): Boolean = x in 0 until width && y in 0 until height
+
+    fun patchById(id: Long): FoodPatch? = patches.firstOrNull { it.id == id }
+
+    fun depositInfluence(colonyIndex: Int, path: List<FieldPoint>, strength: Float) {
+        val grid = influence[colonyIndex]
+        for (p in path) {
+            if (!inBounds(p.x, p.y)) continue
+            val i = index(p.x, p.y)
+            grid[i] = (grid[i] + strength).coerceAtMost(100f)
+        }
+    }
+
+    fun registerHarvest(patchIndex: Int, colonyId: Long) {
+        if (patchIndex in dailyHarvesters.indices) dailyHarvesters[patchIndex].add(colonyId)
+    }
+
+    /** Aynı yamadan aynı gün beslenen koloni çiftlerini döndürür. */
+    fun dailySharedPatches(): List<Triple<Long, Long, Long>> {
+        val result = mutableListOf<Triple<Long, Long, Long>>()
+        for (i in dailyHarvesters.indices) {
+            val ids = dailyHarvesters[i].sorted()
+            for (a in ids.indices) {
+                for (b in a + 1 until ids.size) result.add(Triple(ids[a], ids[b], patches[i].id))
+            }
+        }
+        return result
+    }
+
+    fun clearDailyHarvesters() {
+        for (set in dailyHarvesters) set.clear()
+    }
+
+    /** Günlük hasat kayıtlarının kalıcılık için salt okunur kopyaları. */
+    fun snapshotHarvesters(): List<Set<Long>> = dailyHarvesters.map { it.toSet() }
+
+    /** Kaydedilmiş günlük hasatçı kümelerini ve etki haritalarını geri yükler (kodek yardımcısı). */
+    fun restoreJournalState(harvesters: List<Collection<Long>>, influenceSnapshots: List<FloatArray>) {
+        require(harvesters.size == dailyHarvesters.size) { "Hasatçı küme sayısı yama sayısına eşit değil" }
+        require(influenceSnapshots.size == influence.size) { "Etki haritası sayısı koloni sayısına eşit değil" }
+        for (i in dailyHarvesters.indices) {
+            dailyHarvesters[i].clear()
+            dailyHarvesters[i].addAll(harvesters[i])
+        }
+        for (i in influence.indices) {
+            require(influenceSnapshots[i].size == influence[i].size) { "Etki haritası boyutu uyuşmuyor" }
+            influenceSnapshots[i].copyInto(influence[i])
+        }
+    }
+
+    fun regeneratePatches(seasonFactor: Double, rainFactor: Double) {
+        val growth = (0.25 + 0.75 * seasonFactor) * rainFactor
+        for (patch in patches) {
+            val regen = patch.regenerationPerDay * growth
+            patch.amountWde = (patch.amountWde + regen).coerceAtMost(patch.capacityWde)
+        }
+    }
+
+    /** Günlük buharlaşma. Etki haritası 0.99 ile çürür; sıfıra çok yakın değerler temizlenir. */
+    fun decayInfluence(retention: Float = 0.992f) {
+        for (grid in influence) {
+            for (i in grid.indices) {
+                val v = grid[i] * retention
+                grid[i] = if (v < 0.002f) 0f else v
+            }
+        }
+    }
+
+    /**
+     * Her koloninin etki haritasındaki en yüksek değeri kendi indeksine yazdığı hücrelerin,
+     * etkisi eşiğin üzerindeki hücrelere oranı. Sonuçlar sırasıyla koloni indekslerine karşılık gelir.
+     */
+    fun territoryShares(threshold: Float = 0.05f): DoubleArray {
+        val owners = IntArray(width * height) { -1 }
+        for (c in influence.indices) {
+            val grid = influence[c]
+            for (i in grid.indices) {
+                if (grid[i] < threshold) continue
+                val current = owners[i]
+                if (current == -1 || grid[i] > influence[current][i]) owners[i] = c
+            }
+        }
+        val total = owners.count { it != -1 }
+        val result = DoubleArray(influence.size)
+        if (total == 0) return result
+        for (owner in owners) if (owner >= 0) result[owner] += 1.0 / total
+        return result
+    }
+}
+
+/** Bir koloninin komşusuna karşı tutumu. [hostility] 0..1 arasındadır. */
+data class Rivalry(
+    var hostility: Double = 0.0,
+    var battles: Int = 0,
+    var lastBattleTick: Long = -100_000,
+    var activeWar: Boolean = false,
+)

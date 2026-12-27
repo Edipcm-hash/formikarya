@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="soil_deep">#1D241B</color>
+    <color name="paper">#F2ECDF</color>
+    <color name="moss">#39462F</color>
+    <color name="amber">#E4AE58</color>
+    <color name="terracotta">#B96442</color>
+</resources>

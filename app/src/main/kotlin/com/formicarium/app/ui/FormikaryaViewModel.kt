@@ -1,0 +1,44 @@
+package com.formicarium.app.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.formicarium.app.FormikaryaApplication
+import com.formicarium.app.data.AppPreferences
+import com.formicarium.app.simulation.AppUiState
+import com.formicarium.domain.model.ObservationRate
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+class FormikaryaViewModel(application: Application) : AndroidViewModel(application) {
+    private val container = (application as FormikaryaApplication).container
+
+    val uiState: StateFlow<AppUiState> = container.controller.uiState
+    val preferences: StateFlow<AppPreferences> = container.preferencesFlow
+    val notificationGranted: StateFlow<Boolean> = container.notificationPermissionGranted
+
+    fun setRate(rate: ObservationRate) = container.controller.setRate(rate)
+    fun setLanguage(tag: String) {
+        container.appScope.launch { container.preferences.setLanguage(tag) }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        container.appScope.launch { container.preferences.setNotificationsEnabled(enabled) }
+    }
+
+    fun retry() = container.controller.retry()
+
+    /** Ayarlardan "örnek not" — çevrimdışı bilgi kümesinden sıradaki gerçek kaydı bildirim olarak gösterir. */
+    fun sendSampleTrivia() {
+        container.appScope.launch {
+            val prefs = container.preferences.data.first()
+            if (!prefs.notificationsEnabled || !container.notifications.canPostNotifications()) return@launch
+            val facts = container.triviaRepository.all()
+            if (facts.isEmpty()) return@launch
+            val next = (prefs.lastTriviaIndex + 1).coerceAtLeast(0) % facts.size
+            if (container.notifications.showTrivia(facts[next], prefs.languageTag)) {
+                container.preferences.recordTrivia(next, System.currentTimeMillis())
+            }
+        }
+    }
+}
