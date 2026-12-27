@@ -191,11 +191,20 @@ fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, wo
         }
         EventType.BATTLE -> {
             title = res.getString(R.string.event_battle_title)
-            desc = res.getString(
-                R.string.event_battle_desc,
-                colonyName(longArg("winnerId")), colonyName(longArg("loserId")),
-                intArg("attackerLosses"), intArg("defenderLosses"),
-            )
+            val plundered = intArg("foodTaken")
+            desc = if (plundered > 0) {
+                res.getString(
+                    R.string.event_battle_desc_raid,
+                    colonyName(longArg("winnerId")), colonyName(longArg("loserId")),
+                    intArg("attackerLosses"), intArg("defenderLosses"), plundered,
+                )
+            } else {
+                res.getString(
+                    R.string.event_battle_desc,
+                    colonyName(longArg("winnerId")), colonyName(longArg("loserId")),
+                    intArg("attackerLosses"), intArg("defenderLosses"),
+                )
+            }
         }
         EventType.WAR_STARTED -> {
             title = res.getString(R.string.event_war_started_title)
@@ -243,6 +252,22 @@ fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, wo
         EventType.DAY_MILESTONE -> {
             title = res.getString(R.string.event_day_title)
             desc = res.getString(R.string.event_day_desc, name)
+        }
+        EventType.FIRST_CONTACT -> {
+            title = res.getString(R.string.event_first_contact_title)
+            desc = res.getString(R.string.event_first_contact_desc, name, colonyName(event.otherColonyId))
+        }
+        EventType.BORDER_SKIRMISH -> {
+            title = res.getString(R.string.event_border_skirmish_title)
+            desc = res.getString(
+                R.string.event_border_skirmish_desc,
+                colonyName(longArg("winnerId")), colonyName(longArg("loserId")),
+                intArg("winnerLosses"), intArg("loserLosses"),
+            )
+        }
+        EventType.TRUCE_SIGNED -> {
+            title = res.getString(R.string.event_truce_title)
+            desc = res.getString(R.string.event_truce_desc, name, colonyName(event.otherColonyId), intArg("days"))
         }
     }
     return title to desc

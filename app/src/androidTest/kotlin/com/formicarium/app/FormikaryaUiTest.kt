@@ -90,6 +90,9 @@ class FormikaryaUiTest {
         waitForTag("screen_detail")
         compose.onNodeWithTag("nest_viewer").assertExists()
         compose.onNodeWithText("NEST CUTAWAY").assertExists()
+        compose.onNodeWithTag("screen_detail").performScrollToNode(hasTestTag("detail_relations_card"))
+        compose.onNodeWithTag("detail_relations_card").assertExists()
+        compose.onNodeWithTag("screen_detail").performScrollToNode(hasTestTag("detail_back"))
         compose.onNodeWithTag("detail_back").performClick()
         waitForTag("screen_home")
         compose.onNodeWithText("The shared field").assertExists()
@@ -153,6 +156,12 @@ class FormikaryaUiTest {
         compose.onNodeWithTag("live_canvas", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("live_species_name", useUnmergedTree = true).assertTextEquals("Messor barbarus")
         assertTrue(liveTagText("live_zoom_level") == "1.0×")
+
+        // Komşuluk Defteri açılır, kapatılır; gerçek Rivalry verisinden gelen satırlar çizilir.
+        compose.onNodeWithTag("live_relations_button", useUnmergedTree = true).performClick()
+        waitForLiveTag("live_relations_panel")
+        compose.onNodeWithTag("live_relations_close", useUnmergedTree = true).performClick()
+        waitForLiveTagGone("live_relations_panel")
 
         // Düğmeyle yakınlaşma seçili koloniye odaklanır; tüm dünyaya dönüş 1.0× yapar.
         compose.onNodeWithTag("live_zoom_in", useUnmergedTree = true).performClick()
@@ -236,5 +245,17 @@ class FormikaryaUiTest {
             }
         }
         assertTrue("Koloni değişimi '$expected' başlığını getirmedi", found)
+    }
+
+    private fun waitForLiveTagGone(tag: String) {
+        var gone = false
+        for (i in 0 until 60) {
+            compose.mainClock.advanceTimeBy(100)
+            if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+                gone = true
+                break
+            }
+        }
+        assertTrue("'$tag' kapanmadı", gone)
     }
 }

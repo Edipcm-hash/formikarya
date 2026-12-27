@@ -1,6 +1,8 @@
-# Formikarya (Formicarium) — Veri modeli (v1.2)
+# Formikarya (Formicarium) — Veri modeli (v1.3)
 
 Bu belge, **uygulanan** domain modelini ve **uygulanan** Room kalıcılığını anlatır. İlk tasarımdaki normalize edilmiş delta tabloları (`brood_cohorts`, `observed_ants`, `nest_grids`, `pheromones`, `rivalries` …) v1.0'da ayrı Room tabloları olarak açılmadı; bu veriler sürümlü ikili checkpoint BLOB'unun içinde tutulur. Gerekçe: tam durumun tek kodekle bütünlüklü geri yüklenmesi ve sınırlı geliştirme süresinde hata riskinin azalması.
+
+**v1.3 — Rivalry alanları ve kodek sürümü:** Her `Colony.rivals[otherId]` artık `hostility`, `battles`, `lastBattleTick`, `activeWar` yanında `skirmishes`, `lastSkirmishTick`, `truceUntilTick`, `lastContactTick`, `firstContactTick`, `foodStolenWde` taşır. Evre (`RivalryPhase`) kalıcı değil, `phaseAt(tick)` ile türetilir. `SimulationStateCodec.VERSION = 2`; v1 (v1.0–v1.2) kayıtları okunabilir, eksik komşuluk alanları varsayılan (0 / -100000 / -1) başlar. `EventType` sonuna `FIRST_CONTACT`, `BORDER_SKIRMISH`, `TRUCE_SIGNED` eklendi; eski olay oridnalleri değişmedi. `Colony.stats` değişmedi; toplam yağma ilgili Rivalry yönünde tutulur.
 
 ## 1. Uygulanan domain modeli (saf Kotlin)
 

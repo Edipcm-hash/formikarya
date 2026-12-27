@@ -121,10 +121,46 @@ class ForagingGround(
     }
 }
 
-/** Bir koloninin komşusuna karşı tutumu. [hostility] 0..1 arasındadır. */
+/** İki koloni arasındaki ilişkinin gözlemlenebilir evresi. */
+enum class RivalryPhase { PEACE, TENSION, SKIRMISH, WAR, TRUCE }
+
+/**
+ * Bir koloninin komşusuna karşı tutumu. [hostility] 0..1 arasındadır. v1.3'te eklenen
+ * alanlar sınır sürtüşmeleri, ateşkes ve ilk temas gibi barış zamanı etkileşimlerini taşır.
+ */
 data class Rivalry(
     var hostility: Double = 0.0,
     var battles: Int = 0,
     var lastBattleTick: Long = -100_000,
     var activeWar: Boolean = false,
-)
+    /** Aktif savaş dışındaki küçük devriye çatışmaları. */
+    var skirmishes: Int = 0,
+    var lastSkirmishTick: Long = -100_000,
+    /** Bu tick'e kadar iki taraf da birbirine saldırmaz; gerilim daha hızlı yatışır. */
+    var truceUntilTick: Long = -100_000,
+    var lastContactTick: Long = -100_000,
+    /** İlk temasın tick'i; -1 = henüz karşılaşmadılar. */
+    var firstContactTick: Long = -1,
+    /** Bu koloninin karşı taraftan yağmaladığı toplam besin (WDE). */
+    var foodStolenWde: Double = 0.0,
+) {
+    fun phaseAt(tick: Long): RivalryPhase = when {
+        activeWar -> RivalryPhase.WAR
+        tick < truceUntilTick -> RivalryPhase.TRUCE
+        hostility >= SKIRMISH_THRESHOLD -> RivalryPhase.SKIRMISH
+        hostility >= TENSION_THRESHOLD -> RivalryPhase.TENSION
+        else -> RivalryPhase.PEACE
+    }
+
+    fun truceDaysRemaining(tick: Long): Int {
+        if (tick >= truceUntilTick) return 0
+        return ((truceUntilTick - tick + SimulationTiming.TICKS_PER_DAY - 1) / SimulationTiming.TICKS_PER_DAY).toInt()
+    }
+
+    companion object {
+        const val TENSION_THRESHOLD = 0.08
+        const val SKIRMISH_THRESHOLD = 0.24
+        const val TRUCE_MIN_DAYS = 4
+        const val TRUCE_MAX_DAYS = 9
+    }
+}

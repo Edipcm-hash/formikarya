@@ -310,6 +310,7 @@ private fun chamberTint(type: ChamberType, palette: LiveColonyPalette): Color = 
     ChamberType.TUNNEL, ChamberType.ROCK -> palette.body
 }
 
+@SuppressLint("UseKtx")
 private fun drawChamberGlyph(canvas: AndroidCanvas, chamber: Chamber, s: Float, palette: LiveColonyPalette) {
     val cx = (chamber.center.x + 0.5f) * s
     val cy = (chamber.center.y + 0.5f) * s

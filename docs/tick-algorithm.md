@@ -180,24 +180,46 @@ requiredCells = min(0.60×alan, 60 + 9.0×nonQueenWorkforce)   # v1.2: daha zeng
        g. Uçuş mevsimi: ay profildeki uçuş aylarındaysa, ayın 1'i, yıl ilk kez,
           kraliçe var ve işçi sayısı eşiği aşmışsa NUPTIAL_FLIGHT olayı.
 
-3. resolveBattles():
+3. dailyNeighbourContacts()   [v1.3 — barış zamanı komşuluk etkileşimleri]
+       her canlı çift için (aktif savaş veya ateşkes içindeyse atla):
+           proximity = 1 − girişler arası uzaklık / saha köşegeni
+           aggression = (aggrA + aggrB) / 20
+           season = İlkbahar 1.0, Yaz 1.15, Sonbahar 0.85, Kış 0.35
+           hostility = max(ra.hostility, rb.hostility)
+           hostility += (0.0004 + 0.013 × proximity² × (0.35+0.85×aggression)) × season
+           iki yönü eşitle
+           firstContactTick < 0 ve hostility ≥ 0.08 ise:
+               p = (0.35 + 0.30×proximity) × season → FIRST_CONTACT; first/lastContactTick = tick
+           hostility ≥ 0.24 ve tick − lastSkirmishTick ≥ 7 gün ise:
+               p = (0.06 + 0.12×proximity) × (0.55 + 0.45×aggression) × season
+               rng < p ⇒ resolveBorderSkirmish:
+                   her taraftan en fazla 2 asker + 2 işçi; CombatRules.resolve
+                   kayıplar, midden, moral/stres/recentAttackPressure, influence 0.025
+                   hostility += 0.030; skirmishes++; lastSkirmishTick=lastContactTick=tick
+                   BORDER_SKIRMISH (kazanan/kaybeden, taraflar, kayıplar); activeWar başlatmaz
+
+4. resolveBattles():
        her canlı çift için hostility >= 0.80 ve bekleme >= 18 gün ise:
            p = (aggrA+aggrB)/20 × hostility × 0.06
            rng < p ⇒ saldıran/defans rolü, gönderilen kuvvetler, CombatRules.resolve
-           kayıpları uygula, moral/stres/recentAttackPressure güncelle, influence transferi
+           kayıpları uygula, moral/stres/recentAttackPressure güncelle, influence transferi (0.20)
+           galip, yenilenin her besin türünden %6'sını alır (FoodInventory.take → add);
+               winner.rivalryWith(loser).foodStolenWde += alınan; BATTLE verisine foodTaken
            BATTLE; ilk savaş ise WAR_STARTED; dominance>=0.80, karşı asker<=2 ve rng<0.07 ise QUEEN_DUEL
-           p=0.30 veya yenilen %35'ten küçükse WAR_ENDED (activeWar=false)
+           p=0.30 veya yenilen %35'ten küçükse WAR_ENDED (activeWar=false);
+               truceDays = 4 + rng.nextInt(6); truceUntilTick = tick + truceDays×480;
+               iki yöne yaz; TRUCE_SIGNED (days)
            temsilci örneklemleri yenile
 
-4. Aktif olmayan çiftlerde hostility *= 0.992
+5. Aktif olmayan çiftlerde hostility *= (ateşkes sürüyorsa 0.965, değilse 0.992)
 
-5. ground.decayInfluence(0.992); territoryShares = ground.territoryShares()
+6. ground.decayInfluence(0.992); territoryShares = ground.territoryShares()
    seasonFactor = İlkbahar 1.0, Yaz 1.1, Sonbahar 0.7, Kış 0.2
    ground.regeneratePatches(seasonFactor, rainRegen(weather))
    ground.clearDailyHarvesters()
 
-6. Çöküş: kraliçe yok + işçi yok + kuluçka yok ⇒ alive=false, COLLAPSED olayı
-7. Tüm canlı koloniler: temsilci örneklem senkronu, günlük ColonySample (historyCapacity ile sınırlı)
+7. Çöküş: kraliçe yok + işçi yok + kuluçka yok ⇒ alive=false, COLLAPSED olayı
+8. Tüm canlı koloniler: temsilci örneklem senkronu, günlük ColonySample (historyCapacity ile sınırlı)
 ```
 
 > Günlük yumurta kohortu: her gün başında `pendingEggs` içindeki tam sayı `EGG` kohortuna aktarılır. Kraliçe yoksa sıfırlanır.
@@ -271,6 +293,11 @@ Aşağıdakiler literatür ölçümü değil, modelin açıkça belgelenmiş pol
 | Çöp temizleme | workers×0.12 + nurses×0.025 ölü/gün | Hijyen hızı modeli. |
 | Kraliçe yaş hazard'ı | yaşam ömrünün %78'ine kadar ~3e-5/gün; sonra artan; >%100'de 0.12/gün | Yaşlanma eğrisi modeli. |
 | Savaş eşiği | hostility ≥ 0.80; bekleme 18 gün; p≈%3–6/gün | Saldırganlık düzeyine göre. |
+| Komşuluk evre eşikleri (v1.3) | TENSION ≥ 0.08, SKIRMISH ≥ 0.24, WAR ≥ 0.80 | Barış zamanı sürtüşmesi savaştan ayrı tutulur. |
+| Günlük devriye sürtünmesi | `(0.0004 + 0.013×yakınlık²×(0.35+0.85×saldırganlık)) × mevsim` | Uzak komşular seyrek, yakın agresif çiftler hızlı ısınır. |
+| Sınır sürtüşmesi | bekleme 7 gün; p=(0.06+0.12×yakınlık)×(0.55+0.45×saldırganlık)×mevsim; en fazla 2 asker+2 işçi/taraf; hostility +0.030 | Küçük, sonuç doğuran barış zamanı etkileşimi; `activeWar` başlatmaz. |
+| Ateşkes | savaş bitiminde 4–9 gün; bu sürede sürtüşme yok; gerilim ×0.965/gün | Savaş yorgunluğu ve toparlanma. |
+| Savaş yağması | galip, yenilenin her besin türünden %6 alır | Gerçek stok transferi; `foodStolenWde` ve `foodTaken` olay verisi. |
 | Başlangıç koloni sayıları | `WorldInitializer.starters` | Test/gözlem için genç kurucu koloniler; yabani olgun koloni büyüklüğü değil. |
 
 Bu sabitler testlerde kolayca değiştirilebilsin diye ağırlıklı olarak `object`/`companion` alanlarındadır; Faz 2'de ayar tablosuna taşınabilir.

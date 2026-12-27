@@ -11,6 +11,7 @@ import com.formicarium.domain.model.DietType
 import com.formicarium.domain.model.EventImportance
 import com.formicarium.domain.model.EventType
 import com.formicarium.domain.model.FoodKind
+import com.formicarium.domain.model.Rivalry
 import com.formicarium.domain.model.Season
 import com.formicarium.domain.model.SimulationTiming
 import com.formicarium.domain.model.SpeciesId
@@ -321,17 +322,22 @@ class SimulationEngine {
         // 2) Koloni içi günlük fizyoloji
         for (colony in world.colonies) if (colony.alive) dailyColony(world, colony, calendar, rng)
 
-        // 3) Savaşlar
+        // 3) v1.3: barış zamanı komşuluk etkileşimleri — sınır sürtüşmeleri, ilk temas, ateşkes
+        dailyNeighbourContacts(world, rng)
+
+        // 4) Savaşlar
         resolveBattles(world, rng)
 
-        // 4) Gerginlik yavaşça yatışır
+        // 5) Gerginlik yavaşça yatışır; ateşkes sırasında daha hızlı
+        val now = world.tick
         for (ca in world.colonies) {
             for (cb in world.colonies) {
                 if (ca.id >= cb.id) continue
                 val ra = ca.rivals[cb.id] ?: continue
                 val rb = cb.rivals[ca.id] ?: continue
                 if (ra.activeWar || rb.activeWar) continue
-                val next = (ra.hostility * 0.992).coerceIn(0.0, 1.0)
+                val retention = if (now < ra.truceUntilTick) 0.965 else 0.992
+                val next = (ra.hostility * retention).coerceIn(0.0, 1.0)
                 ra.hostility = next
                 rb.hostility = next
             }
@@ -521,6 +527,152 @@ class SimulationEngine {
         }
     }
 
+    /**
+     * v1.3 — barış zamanı komşuluk etkileşimleri.
+     *
+     * Her gün, komşu girişlerin yakınlığı ve türlerin saldırganlığıyla ölçülen küçük bir
+     * “devriye sürtünmesi” gerilim üretir. Gerilim ilk teması, ardından sınır sürtüşmelerini
+     * doğurur. Bunlar savaş değildir: birkaç işçi/askerle, küçük kayıplarla oynanır ve
+     * gerilimi tırmandırabilir. Savaş eşiği ayrı kalır; ateşkes sırasında hiçbiri olmaz.
+     */
+    private fun dailyNeighbourContacts(world: WorldState, rng: SplitMix64) {
+        val alive = world.colonies.filter { it.alive }
+        val now = world.tick
+        val maxDistance = hypot(
+            (world.config.fieldWidth - 1).toDouble(),
+            (world.config.fieldHeight - 1).toDouble(),
+        ).coerceAtLeast(1.0)
+        val seasonActivity = when (world.environment.season) {
+            Season.SPRING -> 1.0
+            Season.SUMMER -> 1.15
+            Season.AUTUMN -> 0.85
+            Season.WINTER -> 0.35
+        }
+        for (i in alive.indices) {
+            for (j in i + 1 until alive.size) {
+                val a = alive[i]
+                val b = alive[j]
+                val ra = a.rivalryWith(b.id)
+                val rb = b.rivalryWith(a.id)
+                if (ra.activeWar || rb.activeWar) continue
+                if (now < ra.truceUntilTick) continue
+
+                val distance = hypot(
+                    (a.entrance.x - b.entrance.x).toDouble(),
+                    (a.entrance.y - b.entrance.y).toDouble(),
+                )
+                val proximity = (1.0 - distance / maxDistance).coerceIn(0.0, 1.0)
+                val aggression = (a.profile.aggressionLevel + b.profile.aggressionLevel) / 20.0
+                var hostility = max(ra.hostility, rb.hostility).coerceIn(0.0, 1.0)
+                // Uzak komşular birbirini seyrek görür; sürtünme giriş yakınlığının karesiyle büyür.
+                val friction = (0.0004 + 0.0130 * proximity * proximity * (0.35 + 0.85 * aggression)) * seasonActivity
+                hostility = (hostility + friction).coerceIn(0.0, 1.0)
+                ra.hostility = hostility
+                rb.hostility = hostility
+
+                if (ra.firstContactTick < 0 && hostility >= Rivalry.TENSION_THRESHOLD) {
+                    val chance = ((0.35 + 0.30 * proximity) * seasonActivity).coerceIn(0.0, 0.8)
+                    if (rng.nextDouble() < chance) {
+                        ra.firstContactTick = now
+                        rb.firstContactTick = now
+                        ra.lastContactTick = now
+                        rb.lastContactTick = now
+                        emit(world, EventType.FIRST_CONTACT, EventImportance.INFO, a.id, otherColonyId = b.id)
+                    }
+                }
+
+                if (hostility >= Rivalry.SKIRMISH_THRESHOLD && now - ra.lastSkirmishTick >= SKIRMISH_COOLDOWN_TICKS) {
+                    val chance = ((0.06 + 0.12 * proximity) * (0.55 + 0.45 * aggression) * seasonActivity).coerceIn(0.0, 0.28)
+                    if (rng.nextDouble() < chance) {
+                        resolveBorderSkirmish(world, a, b, rng)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Savaşa dönüşmeyen küçük devriye çatışması; kayıplar ve gerilim gerçek sayılara işler. */
+    private fun resolveBorderSkirmish(world: WorldState, a: Colony, b: Colony, rng: SplitMix64) {
+        val ra = a.rivalryWith(b.id)
+        val rb = b.rivalryWith(a.id)
+        val aInitiates = a.profile.aggressionLevel + rng.nextDouble() * 1.5 >= b.profile.aggressionLevel + rng.nextDouble() * 1.5
+        val initiator = if (aInitiates) a else b
+        val responder = if (aInitiates) b else a
+        val initiatorSoldiers = initiator.counts.soldiers.coerceAtMost(2)
+        val initiatorWorkers = initiator.counts.workers.coerceAtMost(2)
+        val responderSoldiers = responder.counts.soldiers.coerceAtMost(2)
+        val responderWorkers = responder.counts.workers.coerceAtMost(2)
+        if (initiatorSoldiers + initiatorWorkers <= 0 || responderSoldiers + responderWorkers <= 0) return
+        val statsInitiator = BattleStats(
+            colonyId = initiator.id,
+            soldiersCommitted = initiatorSoldiers,
+            workersCommitted = initiatorWorkers,
+            aggression = initiator.profile.aggressionLevel / 10.0,
+            morale = initiator.morale,
+            health = initiator.health,
+            homeBonus = 0.0,
+            recentAttackPressure = initiator.recentAttackPressure,
+        )
+        val statsResponder = BattleStats(
+            colonyId = responder.id,
+            soldiersCommitted = responderSoldiers,
+            workersCommitted = responderWorkers,
+            aggression = responder.profile.aggressionLevel / 10.0,
+            morale = responder.morale,
+            health = responder.health,
+            homeBonus = 0.12,
+            recentAttackPressure = responder.recentAttackPressure,
+        )
+        val result = CombatRules.resolve(statsInitiator, statsResponder, rng)
+        val initiatorWon = result.winnerId == initiator.id
+        val winner = if (initiatorWon) initiator else responder
+        val loser = if (initiatorWon) responder else initiator
+        val initiatorSoldierLosses = if (initiatorWon) result.aSoldierLosses else result.bSoldierLosses
+        val initiatorWorkerLosses = if (initiatorWon) result.aWorkerLosses else result.bWorkerLosses
+        val responderSoldierLosses = if (initiatorWon) result.bSoldierLosses else result.aSoldierLosses
+        val responderWorkerLosses = if (initiatorWon) result.bWorkerLosses else result.aWorkerLosses
+        applyBattleLosses(initiator, initiatorSoldierLosses, initiatorWorkerLosses)
+        applyBattleLosses(responder, responderSoldierLosses, responderWorkerLosses)
+        addMidden(initiator, initiatorSoldierLosses + initiatorWorkerLosses)
+        addMidden(responder, responderSoldierLosses + responderWorkerLosses)
+        val initiatorLosses = initiatorSoldierLosses + initiatorWorkerLosses
+        val responderLosses = responderSoldierLosses + responderWorkerLosses
+        winner.morale = (winner.morale + 0.015).coerceIn(0.05, 1.0)
+        loser.morale = (loser.morale - 0.03).coerceIn(0.05, 1.0)
+        initiator.recentAttackPressure = (initiator.recentAttackPressure + 0.05).coerceIn(0.0, 1.0)
+        responder.recentAttackPressure = (responder.recentAttackPressure + 0.07).coerceIn(0.0, 1.0)
+        initiator.stress = (initiator.stress + 0.02).coerceIn(0.0, 1.0)
+        responder.stress = (responder.stress + 0.04).coerceIn(0.0, 1.0)
+        transferInfluence(world, winner, loser, 0.025f)
+        val now = world.tick
+        val escalated = (max(ra.hostility, rb.hostility) + 0.030).coerceIn(0.0, 1.0)
+        ra.hostility = escalated
+        rb.hostility = escalated
+        ra.skirmishes += 1
+        rb.skirmishes += 1
+        ra.lastSkirmishTick = now
+        rb.lastSkirmishTick = now
+        ra.lastContactTick = now
+        rb.lastContactTick = now
+        if (ra.firstContactTick < 0) {
+            ra.firstContactTick = now
+            rb.firstContactTick = now
+        }
+        emit(
+            world, EventType.BORDER_SKIRMISH, EventImportance.NOTABLE, initiator.id, otherColonyId = responder.id,
+            data = mapOf(
+                "winnerId" to winner.id.toString(), "loserId" to loser.id.toString(),
+                "initiatorId" to initiator.id.toString(), "responderId" to responder.id.toString(),
+                "initiatorLosses" to initiatorLosses.toString(), "responderLosses" to responderLosses.toString(),
+                "winnerLosses" to (if (initiatorWon) initiatorLosses else responderLosses).toString(),
+                "loserLosses" to (if (initiatorWon) responderLosses else initiatorLosses).toString(),
+            ),
+        )
+        // Hayatta kalan örnek birey sayısı yeni kayıplarla tutarlı kalsın.
+        RepresentativeSampler.ensure(world, initiator, rng, world.config.focalAntsPerColony)
+        RepresentativeSampler.ensure(world, responder, rng, world.config.focalAntsPerColony)
+    }
+
     private fun resolveBattles(world: WorldState, rng: SplitMix64) {
         val alive = world.colonies.filter { it.alive }
         for (i in alive.indices) {
@@ -588,7 +740,19 @@ class SimulationEngine {
                 attacker.stress = (attacker.stress + 0.12).coerceIn(0.0, 1.0)
                 defender.stress = (defender.stress + 0.16).coerceIn(0.0, 1.0)
                 // Yenilen tarafın kimyasal izi geriler, kazananın etkisi güçlenir.
-                transferInfluence(world, winner, loser, 0.15f)
+                transferInfluence(world, winner, loser, 0.20f)
+                // v1.3: galip, yenilenin deposundan bir miktar besin yağmalar (gerçek stok transferi).
+                var foodTaken = 0.0
+                for (kind in FoodKind.entries) {
+                    val available = loser.food.amount(kind)
+                    if (available <= 0.0) continue
+                    val taken = loser.food.take(kind, available * 0.06)
+                    if (taken > 0.0) {
+                        winner.food.add(kind, taken)
+                        foodTaken += taken
+                    }
+                }
+                winner.rivalryWith(loser.id).foodStolenWde += foodTaken
 
                 emit(
                     world, EventType.BATTLE, EventImportance.NOTABLE, attacker.id, otherColonyId = defender.id,
@@ -598,6 +762,7 @@ class SimulationEngine {
                         "attackerWon" to attackerWon.toString(),
                         "attackerLosses" to (atkSoldierLosses + atkWorkerLosses).toString(),
                         "defenderLosses" to (defSoldierLosses + defWorkerLosses).toString(),
+                        "foodTaken" to foodTaken.toString(),
                     ),
                 )
                 if (!ra.activeWar) {
@@ -624,10 +789,22 @@ class SimulationEngine {
                 rb.hostility = (rb.hostility * 0.55).coerceIn(0.0, 1.0)
                 ra.battles += 1; rb.battles += 1
                 ra.lastBattleTick = world.tick; rb.lastBattleTick = world.tick
+                ra.lastContactTick = world.tick; rb.lastContactTick = world.tick
+                if (ra.firstContactTick < 0) { ra.firstContactTick = world.tick; rb.firstContactTick = world.tick }
                 val loserSmall = loser.counts.nonQueenWorkforce < winner.counts.nonQueenWorkforce * 0.35
                 if (rng.nextDouble() < 0.30 || loserSmall) {
                     if (ra.activeWar) emit(world, EventType.WAR_ENDED, EventImportance.INFO, attacker.id, otherColonyId = defender.id)
                     ra.activeWar = false; rb.activeWar = false
+                    // v1.3: Savaş yorgunluğu iki tarafı geçici ateşkese zorlar. Bu sürede sınır
+                    // sürtüşmeleri ve savaş olmaz, gerilim daha hızlı yatışır.
+                    val truceDays = Rivalry.TRUCE_MIN_DAYS + rng.nextInt(Rivalry.TRUCE_MAX_DAYS - Rivalry.TRUCE_MIN_DAYS + 1)
+                    val until = world.tick + truceDays * SimulationTiming.TICKS_PER_DAY
+                    ra.truceUntilTick = until
+                    rb.truceUntilTick = until
+                    emit(
+                        world, EventType.TRUCE_SIGNED, EventImportance.INFO, attacker.id, otherColonyId = defender.id,
+                        data = mapOf("days" to truceDays.toString()),
+                    )
                 }
                 // Savaş sonrası tarafların gözlem örneklemi anında tutarlı kalsın.
                 RepresentativeSampler.ensure(world, attacker, rng, world.config.focalAntsPerColony)
@@ -686,5 +863,6 @@ class SimulationEngine {
     companion object {
         const val WAR_THRESHOLD = 0.80
         const val WAR_COOLDOWN_TICKS = 18L * SimulationTiming.TICKS_PER_DAY
+        const val SKIRMISH_COOLDOWN_TICKS = 7L * SimulationTiming.TICKS_PER_DAY
     }
 }

@@ -74,6 +74,12 @@ enum class EventType {
     BROOD_EMERGED,
     RESOURCE_DEPLETED,
     DAY_MILESTONE,
+    /** v1.3: iki koloninin sınır devriyeleri ilk kez karşılaştı. */
+    FIRST_CONTACT,
+    /** v1.3: savaşa dönüşmeyen küçük devriye sürtüşmesi. */
+    BORDER_SKIRMISH,
+    /** v1.3: savaşın ardından ilan edilen geçici ateşkes. */
+    TRUCE_SIGNED,
 }
 
 enum class EventImportance { INFO, NOTABLE, CRITICAL }

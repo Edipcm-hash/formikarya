@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -120,7 +122,10 @@ import com.formicarium.domain.model.Colony
 import com.formicarium.domain.model.FoodKind
 import com.formicarium.domain.model.GridPoint
 import com.formicarium.domain.model.NestGrid
+import com.formicarium.domain.model.Rivalry
+import com.formicarium.domain.model.RivalryPhase
 import com.formicarium.domain.model.SpeciesId
+import com.formicarium.domain.model.SimulationTiming
 import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.rules.CalendarRules
 import com.formicarium.domain.species.SpeciesCatalog
@@ -160,9 +165,14 @@ fun LiveObserverScreen(
     val textMeasurer = rememberTextMeasurer()
     var selectedColonyId by rememberSaveable(initialColonyId) { mutableStateOf(initialColonyId) }
     var selectedAntId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showRelations by rememberSaveable { mutableStateOf(false) }
+    var focusedRelationKey by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = remember { LiveCameraState() }
 
-    BackHandler(onBack = onExit)
+    BackHandler(enabled = !showRelations, onBack = onExit)
+    if (showRelations) {
+        BackHandler { showRelations = false }
+    }
     ImmersiveBars(activity, view, darkTheme)
 
     // Render saati yalnızca çizime akar; simülasyon tick'lerinden bağımsız 60 FPS animasyon.
@@ -259,7 +269,7 @@ fun LiveObserverScreen(
     val labelPadVPx = with(density) { 7.dp.toPx() }
     val tapSlopPx = with(density) { 18.dp.toPx() }
     val topSafePx = with(density) { 135.dp.toPx() }
-    val bottomSafePx = with(density) { (if (selectedAntId != null) 250.dp else 150.dp).toPx() }
+    val bottomSafePx = with(density) { (if (selectedAntId != null) 298.dp else 198.dp).toPx() }
 
     // Kullanıcı herhangi bir yere dokunduğunda en yakın görsel karıncayı bul: bilgi gerçek bireyden.
     val onTap: (Offset) -> Unit = { tap ->
@@ -349,6 +359,7 @@ fun LiveObserverScreen(
                             scene = scene,
                             selectedColonyId = selectedSceneColony?.id,
                             selectedAntId = selectedAntId,
+                            focusedRelationKey = focusedRelationKey,
                             placements = placements,
                             routesByColony = routesByColony,
                             nestLayers = nestLayers,
@@ -479,6 +490,35 @@ fun LiveObserverScreen(
                 InspectorCard(info, language, onClose = { selectedAntId = null })
                 Spacer(Modifier.height(8.dp))
             }
+            selectedSceneColony?.let { current ->
+                val palette = livePalette(current.index)
+                val hotCount = scene.relations.count { it.involves(current.id) && it.phase != RivalryPhase.PEACE }
+                Surface(
+                    onClick = { showRelations = true },
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xCC0B1511),
+                    contentColor = PaperLight,
+                    border = BorderStroke(1.dp, palette.glow.copy(alpha = 0.52f)),
+                    modifier = Modifier.testTag("live_relations_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier.size(6.dp).clip(CircleShape)
+                                .background(if (hotCount > 0) palette.glow else PaperLight.copy(alpha = 0.35f)),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = text(R.string.live_relations) + if (hotCount > 0) " · $hotCount" else "",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = PaperLight,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             // Yakınlaştırma çubuğu: ilk + dokunuşu seçili koloniye odaklanır, sonrası yuvaya dalar.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -566,6 +606,26 @@ fun LiveObserverScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        if (showRelations && selectedSceneColony != null) {
+            RelationsPanel(
+                scene = scene,
+                selectedColonyId = selectedSceneColony.id,
+                onSelectColony = { id ->
+                    selectedColonyId = id
+                    selectedAntId = null
+                },
+                onRelationClick = { relation ->
+                    focusedRelationKey = relation.key
+                    selectedAntId = null
+                    showRelations = false
+                    val midX = (LiveWorldGeometry.siteX[relation.aIndex] + LiveWorldGeometry.siteX[relation.bIndex]) * 0.5f
+                    val midY = (LiveWorldGeometry.siteY[relation.aIndex] + LiveWorldGeometry.siteY[relation.bIndex]) * 0.5f + 30f
+                    camera.focus(midX, midY, 1.65f)
+                },
+                onClose = { showRelations = false },
+            )
+        }
     }
 }
 
@@ -646,9 +706,38 @@ private data class SceneColony(
 
 private data class SceneFood(val worldX: Float, val worldY: Float, val kind: FoodKind, val fullness: Float)
 
+/** İki koloni arasındaki ilişkinin sahnedeki özeti; tüm alanlar gerçek Rivalry kayıtlarından okunur. */
+private data class SceneRelation(
+    val key: String,
+    val aId: Long,
+    val bId: Long,
+    val aIndex: Int,
+    val bIndex: Int,
+    val phase: RivalryPhase,
+    val hostility: Float,
+    val battles: Int,
+    val skirmishes: Int,
+    val truceDays: Int,
+    val lastContactDays: Int,
+    val plunderWde: Float,
+) {
+    fun involves(colonyId: Long): Boolean = aId == colonyId || bId == colonyId
+    fun otherId(colonyId: Long): Long = if (colonyId == aId) bId else aId
+    fun otherIndex(colonyId: Long): Int = if (colonyId == aId) bIndex else aIndex
+
+    fun sortRank(): Int = when (phase) {
+        RivalryPhase.WAR -> 0
+        RivalryPhase.SKIRMISH -> 1
+        RivalryPhase.TRUCE -> 2
+        RivalryPhase.TENSION -> 3
+        RivalryPhase.PEACE -> 4
+    }
+}
+
 private data class SceneSnapshot(
     val colonies: List<SceneColony>,
     val foods: List<SceneFood>,
+    val relations: List<SceneRelation>,
     val routeKey: Int,
 )
 
@@ -670,8 +759,33 @@ private fun buildScene(world: WorldState): SceneSnapshot {
             fullness = (patch.amountWde / patch.capacityWde.coerceAtLeast(0.0001)).toFloat().coerceIn(0.12f, 1f),
         )
     }
+    val relations = ArrayList<SceneRelation>()
+    val now = world.tick
+    for (i in colonies.indices) {
+        for (j in i + 1 until colonies.size) {
+            val ca = colonies[i]
+            val cb = colonies[j]
+            val liveA = world.colony(ca.id) ?: continue
+            val liveB = world.colony(cb.id) ?: continue
+            val ra = liveA.rivals[cb.id] ?: Rivalry()
+            val rb = liveB.rivals[ca.id] ?: Rivalry()
+            val lastContact = maxOf(ra.lastContactTick, rb.lastContactTick)
+            val lastContactDays = if (lastContact < 0) -1 else ((now - lastContact).coerceAtLeast(0) / SimulationTiming.TICKS_PER_DAY).toInt()
+            relations += SceneRelation(
+                key = "${ca.id}:${cb.id}",
+                aId = ca.id, bId = cb.id, aIndex = ca.index, bIndex = cb.index,
+                phase = ra.phaseAt(now),
+                hostility = ra.hostility.toFloat().coerceIn(0f, 1f),
+                battles = ra.battles,
+                skirmishes = ra.skirmishes,
+                truceDays = ra.truceDaysRemaining(now),
+                lastContactDays = lastContactDays,
+                plunderWde = (ra.foodStolenWde + rb.foodStolenWde).toFloat().coerceAtLeast(0f),
+            )
+        }
+    }
     val routeKey = colonies.joinToString("|") { "${it.id}:${it.nestCount}:${it.seeds.hashCode()}" }.hashCode()
-    return SceneSnapshot(colonies, foods, routeKey)
+    return SceneSnapshot(colonies, foods, relations, routeKey)
 }
 
 private data class InspectedAnt(val colony: Colony, val ant: Ant, val speciesIndex: Int)
@@ -727,6 +841,7 @@ private fun DrawScope.drawWorld(
     scene: SceneSnapshot,
     selectedColonyId: Long?,
     selectedAntId: Long?,
+    focusedRelationKey: String?,
     placements: Map<Long, NestPlacement>,
     routesByColony: Map<Long, List<LiveAntRoute>>,
     nestLayers: Map<Long, ImageBitmap>,
@@ -765,6 +880,9 @@ private fun DrawScope.drawWorld(
             ),
         )
     }
+
+    // 1b) Komşuluk bağları: gerilim, sürtüşme, savaş ve ateşkes haritanın üzerine çizilir.
+    drawRelationLines(scene.relations, selectedColonyId, focusedRelationKey, animationTime)
 
     // 2) Yeraltı yuvaları: gerçek hücre haritalarından üretilmiş organik katmanlar
     for (colony in scene.colonies) {
@@ -894,6 +1012,127 @@ private fun territoryPath(cx: Float, cy: Float, radius: Float, phase: Float): Pa
     }
     path.close()
     return path
+}
+
+/**
+ * Harita üzerindeki komşuluk bağları: seçili koloninin gergin/sürtüşmeli komşuları, tüm aktif
+ * savaşlar ve ateşkesler. Çizgiler organik bir yay çizer; sürtüşme ve savaşta orta noktada
+ * nabız gibi çapraz işaret ve dönen kıvılcımlar görünür. Renkler evrenin durumunu anlatır.
+ */
+private fun DrawScope.drawRelationLines(
+    relations: List<SceneRelation>,
+    selectedColonyId: Long?,
+    focusedRelationKey: String?,
+    time: Float,
+) {
+    for (rel in relations) {
+        if (rel.phase == RivalryPhase.PEACE) continue
+        val involvesSelected = selectedColonyId != null && rel.involves(selectedColonyId)
+        val visible = rel.key == focusedRelationKey ||
+            rel.phase == RivalryPhase.WAR ||
+            rel.phase == RivalryPhase.TRUCE ||
+            (involvesSelected && (rel.phase == RivalryPhase.TENSION || rel.phase == RivalryPhase.SKIRMISH))
+        if (!visible) continue
+        val color = when (rel.phase) {
+            RivalryPhase.TENSION -> Color(0xFFE6DCC0)
+            RivalryPhase.SKIRMISH -> Color(0xFFFFB45E)
+            RivalryPhase.WAR -> Color(0xFFFF7564)
+            RivalryPhase.TRUCE -> Color(0xFF9FE8C4)
+            RivalryPhase.PEACE -> Color.Transparent
+        }
+        val x1 = LiveWorldGeometry.siteX[rel.aIndex]
+        val y1 = LiveWorldGeometry.siteY[rel.aIndex] - 6f
+        val x2 = LiveWorldGeometry.siteX[rel.bIndex]
+        val y2 = LiveWorldGeometry.siteY[rel.bIndex] - 6f
+        val dx = x2 - x1
+        val dy = y2 - y1
+        val length = hypot(dx, dy)
+        if (length < 1f) continue
+        val nx = -dy / length
+        val ny = dx / length
+        val sign = if (rel.aIndex < rel.bIndex) 1f else -1f
+        val focused = rel.key == focusedRelationKey
+        val bow = when (rel.phase) {
+            RivalryPhase.WAR -> 46f
+            RivalryPhase.SKIRMISH -> 34f
+            RivalryPhase.TRUCE -> 26f
+            RivalryPhase.TENSION -> 20f
+            RivalryPhase.PEACE -> 0f
+        } * sign * (if (focused) 1.55f else 1f)
+        val controlX = (x1 + x2) * 0.5f + nx * bow
+        val controlY = (y1 + y2) * 0.5f + ny * bow
+        val path = Path().apply {
+            moveTo(x1, y1)
+            quadraticTo(controlX, controlY, x2, y2)
+        }
+        val alpha = when (rel.phase) {
+            RivalryPhase.WAR -> 0.90f
+            RivalryPhase.SKIRMISH -> 0.76f
+            RivalryPhase.TRUCE -> 0.55f
+            RivalryPhase.TENSION -> 0.40f
+            RivalryPhase.PEACE -> 0f
+        }
+        val width = when {
+            focused -> 2.9f
+            rel.phase == RivalryPhase.WAR -> 1.8f
+            rel.phase == RivalryPhase.SKIRMISH -> 1.35f
+            rel.phase == RivalryPhase.TRUCE -> 1.2f
+            else -> 1.0f
+        }
+        val dash = when (rel.phase) {
+            RivalryPhase.WAR -> null
+            RivalryPhase.SKIRMISH -> PathEffect.dashPathEffect(floatArrayOf(8f, 6f), phase = -time * 18f)
+            RivalryPhase.TRUCE -> PathEffect.dashPathEffect(floatArrayOf(1.6f, 7f), phase = time * 3f)
+            else -> PathEffect.dashPathEffect(floatArrayOf(1.2f, 9f), phase = -time * 2.5f)
+        }
+        if (focused) {
+            drawPath(
+                path = path,
+                color = color.copy(alpha = 0.17f),
+                style = Stroke(width = 9f, cap = StrokeCap.Round),
+            )
+        }
+        drawPath(
+            path = path,
+            color = color.copy(alpha = alpha),
+            style = Stroke(width = width, pathEffect = dash, cap = StrokeCap.Round),
+        )
+
+        // Yayın orta noktası (ikinci derece Bézier, t = 0.5)
+        val midX = (x1 + x2) * 0.25f + controlX * 0.5f
+        val midY = (y1 + y2) * 0.25f + controlY * 0.5f
+        val pulse = 0.5f + 0.5f * sin(time * 3.2f + rel.aIndex * 1.3f + rel.bIndex)
+        when (rel.phase) {
+            RivalryPhase.WAR, RivalryPhase.SKIRMISH -> {
+                val markerRadius = if (rel.phase == RivalryPhase.WAR) 10f + 3f * pulse else 6.5f + 1.5f * pulse
+                drawCircle(color.copy(alpha = 0.16f), radius = markerRadius * 2.2f, center = Offset(midX, midY))
+                drawCircle(color.copy(alpha = 0.78f), radius = markerRadius, center = Offset(midX, midY), style = Stroke(width = 1.4f))
+                val arm = markerRadius * 0.55f
+                drawLine(color.copy(alpha = 0.92f), Offset(midX - arm, midY - arm), Offset(midX + arm, midY + arm), strokeWidth = 1.9f, cap = StrokeCap.Round)
+                drawLine(color.copy(alpha = 0.92f), Offset(midX - arm, midY + arm), Offset(midX + arm, midY - arm), strokeWidth = 1.9f, cap = StrokeCap.Round)
+                if (rel.phase == RivalryPhase.WAR) {
+                    for (k in 0 until 6) {
+                        val angle = time * (1.5f + k * 0.16f) + k * 1.05f
+                        val orbit = markerRadius * (1.5f + 0.5f * sin(time * 2f + k))
+                        drawCircle(color.copy(alpha = 0.58f), radius = 1.9f, center = Offset(midX + cos(angle) * orbit, midY + sin(angle) * orbit))
+                    }
+                }
+            }
+            RivalryPhase.TRUCE -> {
+                drawCircle(color.copy(alpha = 0.18f), radius = 16f, center = Offset(midX, midY))
+                drawCircle(color.copy(alpha = 0.74f), radius = 7f, center = Offset(midX, midY), style = Stroke(width = 1.3f))
+                drawLine(color.copy(alpha = 0.86f), Offset(midX - 5f, midY), Offset(midX + 5f, midY), strokeWidth = 1.8f, cap = StrokeCap.Round)
+            }
+            RivalryPhase.TENSION -> {
+                drawCircle(color.copy(alpha = 0.55f), radius = 4.5f, center = Offset(midX, midY))
+                drawCircle(color.copy(alpha = 0.20f), radius = 11f + 2f * pulse, center = Offset(midX, midY), style = Stroke(width = 1f))
+            }
+            RivalryPhase.PEACE -> Unit
+        }
+        if (focused) {
+            drawCircle(Color(0xFFFFF3D6).copy(alpha = 0.68f), radius = 27f, center = Offset(midX, midY), style = Stroke(width = 1.4f))
+        }
+    }
 }
 
 private fun DrawScope.drawFood(food: SceneFood, time: Float) {
@@ -1095,6 +1334,209 @@ private fun InspectorCard(info: InspectedAnt, language: com.formicarium.app.i18n
             IconButton(onClick = onClose, modifier = Modifier.size(45.dp).testTag("live_inspector_close")) {
                 Icon(Icons.Rounded.Close, contentDescription = text(R.string.live_close_ant), tint = PaperLight.copy(alpha = 0.8f))
             }
+        }
+    }
+}
+
+@Composable
+private fun RelationsPanel(
+    scene: SceneSnapshot,
+    selectedColonyId: Long,
+    onSelectColony: (Long) -> Unit,
+    onRelationClick: (SceneRelation) -> Unit,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val selected = scene.colonies.firstOrNull { it.id == selectedColonyId } ?: return
+    val relations = remember(scene.relations, selected.id) {
+        scene.relations.filter { it.involves(selected.id) }
+            .sortedWith(compareBy<SceneRelation> { it.sortRank() }.thenByDescending { it.hostility })
+    }
+    Box(Modifier.fillMaxSize().testTag("live_relations_scrim")) {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xB8000000))
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+        )
+        Surface(
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+            color = Color(0xFF0B1611),
+            contentColor = PaperLight,
+            border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.88f)
+                .padding(horizontal = 6.dp)
+                .testTag("live_relations_panel")
+                .pointerInput(Unit) { detectTapGestures(onTap = {}) },
+        ) {
+            Column(
+                Modifier.fillMaxSize().navigationBarsPadding()
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = context.getString(R.string.live_relations),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 24.sp,
+                            ),
+                            color = PaperLight,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = context.getString(R.string.live_relations_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PaperLight.copy(alpha = 0.64f),
+                        )
+                    }
+                    IconButton(onClick = onClose, modifier = Modifier.size(44.dp).testTag("live_relations_close")) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = context.getString(R.string.live_relations_close),
+                            tint = PaperLight.copy(alpha = 0.8f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    scene.colonies.forEach { item ->
+                        val isSelected = item.id == selected.id
+                        val palette = livePalette(item.index)
+                        Surface(
+                            onClick = { onSelectColony(item.id) },
+                            shape = RoundedCornerShape(50),
+                            color = if (isSelected) palette.glow else Color(0x33000000),
+                            contentColor = if (isSelected) Ink else PaperLight.copy(alpha = 0.82f),
+                            border = if (isSelected) null else BorderStroke(1.dp, Color(0x30FFFFFF)),
+                            modifier = Modifier.testTag("live_relations_chip_${item.index}"),
+                        ) {
+                            Text(
+                                text = SpeciesCatalog.require(SpeciesId.entries[item.index]).binomial.substringBefore(' '),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = context.getString(R.string.live_relation_tap_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = PaperLight.copy(alpha = 0.50f),
+                )
+                Spacer(Modifier.height(5.dp))
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    relations.forEach { relation ->
+                        RelationRow(
+                            relation = relation,
+                            selectedColonyId = selected.id,
+                            context = context,
+                            onClick = { onRelationClick(relation) },
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}
+
+private fun relationPhaseColor(phase: RivalryPhase): Color = when (phase) {
+    RivalryPhase.PEACE -> Color(0xFF9DB7A6)
+    RivalryPhase.TENSION -> Color(0xFFE6DCC0)
+    RivalryPhase.SKIRMISH -> Color(0xFFFFB45E)
+    RivalryPhase.WAR -> Color(0xFFFF7564)
+    RivalryPhase.TRUCE -> Color(0xFF9FE8C4)
+}
+
+private fun relationPhaseLabelRes(phase: RivalryPhase): Int = when (phase) {
+    RivalryPhase.PEACE -> R.string.live_relation_peace
+    RivalryPhase.TENSION -> R.string.live_relation_tension
+    RivalryPhase.SKIRMISH -> R.string.live_relation_skirmish
+    RivalryPhase.WAR -> R.string.live_relation_war
+    RivalryPhase.TRUCE -> R.string.live_relation_truce
+}
+
+@Composable
+private fun RelationRow(
+    relation: SceneRelation,
+    selectedColonyId: Long,
+    context: Context,
+    onClick: () -> Unit,
+) {
+    val otherIndex = relation.otherIndex(selectedColonyId)
+    val otherPalette = livePalette(otherIndex)
+    val color = relationPhaseColor(relation.phase)
+    val site = context.getString(siteNameRes(otherIndex))
+    val binomial = SpeciesCatalog.require(SpeciesId.entries[otherIndex]).binomial
+    val phaseLabel = context.getString(relationPhaseLabelRes(relation.phase))
+    val infoParts = ArrayList<String>()
+    if (relation.battles > 0) infoParts.add(context.getString(R.string.live_relation_battles, relation.battles))
+    if (relation.skirmishes > 0) infoParts.add(context.getString(R.string.live_relation_skirmishes, relation.skirmishes))
+    if (relation.truceDays > 0) infoParts.add(context.getString(R.string.live_relation_truce_days, relation.truceDays))
+    if (relation.plunderWde >= 0.5f) infoParts.add(context.getString(R.string.live_relation_plunder, relation.plunderWde.roundToInt()))
+    infoParts.add(
+        if (relation.lastContactDays >= 0) context.getString(R.string.live_relation_last_contact, relation.lastContactDays)
+        else context.getString(R.string.live_relation_no_contact),
+    )
+    val otherId = relation.otherId(selectedColonyId)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(15.dp),
+        color = Color(0xFF13241B),
+        contentColor = PaperLight,
+        border = BorderStroke(1.dp, color.copy(alpha = if (relation.phase == RivalryPhase.PEACE) 0.20f else 0.42f)),
+        modifier = Modifier.fillMaxWidth().testTag("live_relation_row_$otherId"),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(otherPalette.glow))
+                Spacer(Modifier.width(7.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = site,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                        ),
+                        color = PaperLight,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = binomial,
+                        style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
+                        color = otherPalette.glow.copy(alpha = 0.92f),
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    text = phaseLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = color,
+                    modifier = Modifier.testTag("live_relation_phase_$otherId"),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color(0x26FFFFFF)),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(relation.hostility.coerceIn(0.03f, 1f)).height(5.dp).background(color),
+                )
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = infoParts.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                color = PaperLight.copy(alpha = 0.68f),
+            )
         }
     }
 }

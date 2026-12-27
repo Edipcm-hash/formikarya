@@ -89,8 +89,8 @@ def main() -> None:
     canvas = Image.alpha_composite(canvas, deco)
 
     # Sağ tarafa iki gerçek ekran: önde Türkçe bahçe, arkada yuva kesiti
-    phone_a = rounded_shot(SHOTS / "world_tr.png", 430, 32, 7)
-    phone_b = rounded_shot(SHOTS / "world_inspect_tr.png", 430, 32, 7)
+    phone_a = rounded_shot(SHOTS / "world_border_tr.png", 430, 32, 7)
+    phone_b = rounded_shot(SHOTS / "world_relations_tr.png", 430, 32, 7)
     add_phone(canvas, phone_b, (1415, 482), 3.8)
     add_phone(canvas, phone_a, (1168, 512), -4.0)
 
@@ -108,7 +108,7 @@ def main() -> None:
     draw.line((98, 538, 760, 538), fill=(227, 172, 86, 150), width=2)
     facts = [
         ("Altı gerçek karınca türü", "Six real ant species"),
-        ("Tek dünya, altı tür, altı yuva", "One living world · six species, six nests"),
+        ("Komşuluklar · sınır sürtüşmeleri · ateşkesler", "Neighbourhoods · border scuffles · truces"),
         ("2.214 çevrimdışı not · EN / TR", "2,214 offline notes · EN / TR"),
     ]
     y = 592
@@ -117,7 +117,7 @@ def main() -> None:
         draw.text((128, y), tr, font=font(SEGOE_B, 25), fill=(240, 233, 217))
         draw.text((128, y + 33), en, font=font(SEGOE, 20), fill=(171, 166, 149))
         y += 79
-    draw.text((98, H - 58), "v1.2  ·  Kotlin + Jetpack Compose  ·  Room  ·  WorkManager", font=font(CONSOLA, 19), fill=(163, 160, 142))
+    draw.text((98, H - 58), "v1.3  ·  Kotlin + Jetpack Compose  ·  Room  ·  WorkManager", font=font(CONSOLA, 19), fill=(163, 160, 142))
 
     canvas.convert("RGB").save(OUT / "banner.png", optimize=True)
     print("wrote", OUT / "banner.png", canvas.size, "and", OUT / "logo.png")

@@ -29,6 +29,7 @@ import com.formicarium.domain.rules.ColonyBiology
 import com.formicarium.domain.rules.EnvironmentRules
 import com.formicarium.domain.species.SpeciesCatalog
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -144,6 +145,7 @@ object WorldInitializer {
             lastDayIndex = 0,
             lastSimYear = 1,
         )
+        seedInitialTensions(world)
         for (colony in colonies) RepresentativeSampler.ensure(world, colony, rng, config.focalAntsPerColony)
         for (colony in colonies) {
             world.emit(
@@ -160,6 +162,34 @@ object WorldInitializer {
             colony.history.add(SimulationSnapshots.sample(colony, world.tick, 0))
         }
         return SimulationState(world = world, rngState = rng.state, carrySimSeconds = 0.0)
+    }
+
+    /**
+     * v1.3: Komşuluk gerilimi sıfırdan başlamaz. Saha girişleri birbirine yakın ve saldırgan
+     * türler ilk günden “gergin” komşular olarak doğar; sınır temasları bu eşikten büyür.
+     * Bilinçli olarak RNG tüketmez, böylece dünya kurulumunun diğer determinstik akışı değişmez.
+     */
+    private fun seedInitialTensions(world: WorldState) {
+        val maxDistance = hypot(
+            (world.config.fieldWidth - 1).toDouble(),
+            (world.config.fieldHeight - 1).toDouble(),
+        ).coerceAtLeast(1.0)
+        val colonies = world.colonies
+        for (i in colonies.indices) {
+            for (j in i + 1 until colonies.size) {
+                val a = colonies[i]
+                val b = colonies[j]
+                val distance = hypot(
+                    (a.entrance.x - b.entrance.x).toDouble(),
+                    (a.entrance.y - b.entrance.y).toDouble(),
+                )
+                val proximity = (1.0 - distance / maxDistance).coerceIn(0.0, 1.0)
+                val aggression = (a.profile.aggressionLevel + b.profile.aggressionLevel) / 20.0
+                val initial = (0.03 + 0.28 * proximity.pow(1.3) * (0.35 + 0.85 * aggression)).coerceIn(0.025, 0.235)
+                a.rivalryWith(b.id).hostility = initial
+                b.rivalryWith(a.id).hostility = initial
+            }
+        }
     }
 
     private fun sampleTraits(profile: SpeciesProfile, rng: SplitMix64): ColonyTraits = ColonyTraits(

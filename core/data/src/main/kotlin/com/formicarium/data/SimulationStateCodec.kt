@@ -55,7 +55,8 @@ import java.util.zip.GZIPOutputStream
  */
 object SimulationStateCodec {
     const val MAGIC = 0x464D4301
-    const val VERSION = 1
+    /** v2 (Formikarya 1.3): Rivalry'ye sınır sürtüşmesi/ateşkes/yağma alanları eklendi. */
+    const val VERSION = 2
 
     fun encode(state: SimulationState): ByteArray {
         val raw = ByteArrayOutputStream(64 * 1024)
@@ -203,6 +204,9 @@ object SimulationStateCodec {
             val r = c.rivals.getValue(key)
             out.writeLong(key); out.writeDouble(r.hostility); out.writeInt(r.battles)
             out.writeLong(r.lastBattleTick); out.writeBoolean(r.activeWar)
+            out.writeInt(r.skirmishes); out.writeLong(r.lastSkirmishTick)
+            out.writeLong(r.truceUntilTick); out.writeLong(r.lastContactTick)
+            out.writeLong(r.firstContactTick); out.writeDouble(r.foodStolenWde)
         }
 
         // History
@@ -259,7 +263,7 @@ object SimulationStateCodec {
         val magic = input.readInt()
         if (magic != MAGIC) throw IOException("Geçersiz Formikarya kayıt imzası")
         val version = input.readInt()
-        if (version != VERSION) throw IOException("Desteklenmeyen kayıt sürümü: $version")
+        if (version !in 1..VERSION) throw IOException("Desteklenmeyen kayıt sürümü: $version")
         val rngState = input.readLong()
         val carry = input.readDouble()
         val seed = input.readLong()
@@ -272,7 +276,7 @@ object SimulationStateCodec {
         val ground = readGround(input)
         val colonyCount = input.readInt()
         val colonies = ArrayList<Colony>(colonyCount)
-        repeat(colonyCount) { colonies.add(readColony(input)) }
+        repeat(colonyCount) { colonies.add(readColony(input, version)) }
         val eventCount = input.readInt()
         val events = ArrayList<SimEvent>(eventCount)
         repeat(eventCount) { events.add(readEvent(input)) }
@@ -326,7 +330,7 @@ object SimulationStateCodec {
         return ground
     }
 
-    private fun readColony(i: DataInputStream): Colony {
+    private fun readColony(i: DataInputStream, version: Int): Colony {
         val id = i.readLong()
         val species = i.readEnum<SpeciesId>()
         val profile = SpeciesCatalog.require(species)
@@ -383,7 +387,22 @@ object SimulationStateCodec {
         val rivals = LinkedHashMap<Long, Rivalry>()
         val rivalCount = i.readInt()
         repeat(rivalCount) {
-            rivals[i.readLong()] = Rivalry(i.readDouble(), i.readInt(), i.readLong(), i.readBoolean())
+            val key = i.readLong()
+            val hostility = i.readDouble()
+            val battles = i.readInt()
+            val lastBattleTick = i.readLong()
+            val activeWar = i.readBoolean()
+            rivals[key] = if (version >= 2) {
+                Rivalry(
+                    hostility = hostility, battles = battles, lastBattleTick = lastBattleTick, activeWar = activeWar,
+                    skirmishes = i.readInt(), lastSkirmishTick = i.readLong(),
+                    truceUntilTick = i.readLong(), lastContactTick = i.readLong(),
+                    firstContactTick = i.readLong(), foodStolenWde = i.readDouble(),
+                )
+            } else {
+                // v1/v1.2 kayıtları bu alanları taşımaz: ilişki sıfırdan güvenle başlar.
+                Rivalry(hostility = hostility, battles = battles, lastBattleTick = lastBattleTick, activeWar = activeWar)
+            }
         }
         val historyCount = i.readInt()
         val history = ArrayList<ColonySample>(historyCount)

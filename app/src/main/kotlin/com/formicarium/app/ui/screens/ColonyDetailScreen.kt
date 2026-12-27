@@ -43,6 +43,7 @@ import com.formicarium.app.ui.components.DotLegend
 import com.formicarium.app.ui.components.MiniBar
 import com.formicarium.app.ui.components.NestViewer
 import com.formicarium.app.ui.components.PopulationChart
+import com.formicarium.app.ui.components.RelationsCard
 import com.formicarium.app.ui.components.SectionHeader
 import com.formicarium.app.ui.components.SoftCard
 import com.formicarium.app.ui.components.StatusPill
@@ -228,6 +229,9 @@ fun ColonyDetailScreen(
                     VitalBar(text(R.string.vital_territory), colony.territoryShare, accent, formatPercent(colony.territoryShare, language), Modifier.weight(1f))
                 }
             }
+        }
+        item {
+            RelationsCard(colony = colony, world = world, language = language)
         }
         item {
             SoftCard {
