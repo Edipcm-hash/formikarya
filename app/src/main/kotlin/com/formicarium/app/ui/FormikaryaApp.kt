@@ -151,6 +151,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                     onLanguage = viewModel::setLanguage,
                                     onRate = viewModel::setRate,
                                     onNotifications = viewModel::setNotificationsEnabled,
+                                    onSafeObservation = viewModel::setSafeObservation,
                                     notificationGranted = notificationGranted,
                                     onRequestPermission = onRequestNotificationPermission,
                                     onSendSampleNote = viewModel::sendSampleTrivia,
@@ -178,6 +179,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                 initialColonyId = liveColony.id,
                 onExit = { liveColonyId = null },
                 onOfferFood = viewModel::offerFood,
+                safeObservation = prefs.safeObservation,
                 modifier = Modifier.fillMaxSize(),
             )
         }

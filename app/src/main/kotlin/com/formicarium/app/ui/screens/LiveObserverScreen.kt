@@ -146,6 +146,7 @@ import com.formicarium.domain.model.SpeciesId
 import com.formicarium.domain.model.SimulationTiming
 import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.rules.CalendarRules
+import com.formicarium.simulation.SimulationEngine
 import com.formicarium.domain.species.SpeciesCatalog
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -173,6 +174,7 @@ fun LiveObserverScreen(
     initialColonyId: Long,
     onExit: () -> Unit,
     onOfferFood: ((FoodKind, Int, Int, Double) -> Unit)? = null,
+    safeObservation: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
@@ -414,30 +416,38 @@ fun LiveObserverScreen(
             cinematicMode.value = false
         } else if (photoMode) {
             photoMode = false
-        } else if (feedTrayOpen) {
+        } else if (feedTrayOpen && !safeObservation) {
             // v1.4 — gözlemci besin bırakma kipinde: dokunulan dünya noktası saha hücresine çevrilir.
-            val s = camera.scale()
-            val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
-            val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
-            val ground = world.ground
-            val fx = (((wx - 130f) / (LiveWorldGeometry.WORLD_WIDTH - 260f)) * ground.width - 0.5f).roundToInt().coerceIn(0, ground.width - 1)
-            val fy = (((wy - 250f) / (LiveWorldGeometry.WORLD_HEIGHT - 500f)) * ground.height - 0.5f).roundToInt().coerceIn(0, ground.height - 1)
-            val kind = feedKind
-            val amount = if (kind == FoodKind.PREY) 170.0 else 220.0
-            val offer = onOfferFood
-            if (offer != null) offer(kind, fx, fy, amount)
-            else world.ground.offerFood(FoodOffering(kind = kind, x = fx, y = fy, amountWde = amount))
-            val label = context.getString(
-                when (kind) {
-                    FoodKind.HONEYDEW -> R.string.live_feed_kind_honeydew
-                    FoodKind.PREY -> R.string.live_feed_kind_prey
-                    else -> R.string.live_feed_kind_seeds
-                },
-            )
-            feedNotice = context.getString(R.string.live_feed_done, label)
-            feedTrayOpen = false
-            selectedAntId = null
-            sceneBump++
+            val day = CalendarRules.at(world.tick).dayIndex
+            val usedToday = if (world.offeringsDayIndex == day) world.offeringsToday else 0
+            if (usedToday >= SimulationEngine.MAX_OFFERINGS_PER_DAY) {
+                feedNotice = context.getString(R.string.live_feed_limit)
+                feedTrayOpen = false
+                selectedAntId = null
+            } else {
+                val s = camera.scale()
+                val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
+                val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
+                val ground = world.ground
+                val fx = (((wx - 130f) / (LiveWorldGeometry.WORLD_WIDTH - 260f)) * ground.width - 0.5f).roundToInt().coerceIn(0, ground.width - 1)
+                val fy = (((wy - 250f) / (LiveWorldGeometry.WORLD_HEIGHT - 500f)) * ground.height - 0.5f).roundToInt().coerceIn(0, ground.height - 1)
+                val kind = feedKind
+                val amount = if (kind == FoodKind.PREY) 170.0 else 220.0
+                val offer = onOfferFood
+                if (offer != null) offer(kind, fx, fy, amount)
+                else world.ground.offerFood(FoodOffering(kind = kind, x = fx, y = fy, amountWde = amount))
+                val label = context.getString(
+                    when (kind) {
+                        FoodKind.HONEYDEW -> R.string.live_feed_kind_honeydew
+                        FoodKind.PREY -> R.string.live_feed_kind_prey
+                        else -> R.string.live_feed_kind_seeds
+                    },
+                )
+                feedNotice = context.getString(R.string.live_feed_done, label)
+                feedTrayOpen = false
+                selectedAntId = null
+                sceneBump++
+            }
         } else {
             val found = pickAnt(
                 scene, routesByColony, placements, camera, animationTime,
@@ -769,10 +779,16 @@ fun LiveObserverScreen(
                         }
                     }
                     Surface(
-                        onClick = { feedTrayOpen = !feedTrayOpen; selectedAntId = null },
+                        onClick = {
+                            if (safeObservation) {
+                                feedNotice = context.getString(R.string.live_safe_observation_locked)
+                            } else {
+                                feedTrayOpen = !feedTrayOpen; selectedAntId = null
+                            }
+                        },
                         shape = RoundedCornerShape(50),
                         color = if (feedTrayOpen) Color(0xFFE3AC56) else Color(0xCC0B1511),
-                        contentColor = if (feedTrayOpen) Color(0xFF182016) else PaperLight,
+                        contentColor = if (feedTrayOpen) Color(0xFF182016) else PaperLight.copy(alpha = if (safeObservation) 0.45f else 1f),
                         border = BorderStroke(1.dp, if (feedTrayOpen) Color(0xFFE3AC56) else PaperLight.copy(alpha = 0.3f)),
                         modifier = Modifier.testTag("live_feed_button"),
                     ) {
@@ -819,6 +835,16 @@ fun LiveObserverScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = PaperLight.copy(alpha = 0.82f),
                             modifier = Modifier.testTag("live_feed_hint"),
+                        )
+                        Text(
+                            text = text(
+                                R.string.live_feed_quota,
+                                if (world.offeringsDayIndex == CalendarRules.at(world.tick).dayIndex) world.offeringsToday else 0,
+                                SimulationEngine.MAX_OFFERINGS_PER_DAY,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PaperLight.copy(alpha = 0.55f),
+                            modifier = Modifier.testTag("live_feed_quota"),
                         )
                         Spacer(Modifier.height(5.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

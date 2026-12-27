@@ -275,6 +275,11 @@
     <string name="nest_lens_reset">SIFIRLA</string>
     <string name="nest_lens_close">Lensi kapat</string>
     <string name="nest_lens_hint">Sürükle: yörünge · İki parmak: yakınlaş / döndür · Uzun basış: dön</string>
+    <string name="settings_safe_observation">Saf gözlem</string>
+    <string name="settings_safe_observation_desc">Yalnız izle, oku ve fotoğrafla; sahaya besin bırakma. Dünya kendi kendine yaşar.</string>
+    <string name="live_safe_observation_locked">Saf gözlem açık — sahaya dokunulmuyor.</string>
+    <string name="live_feed_limit">Bugünün üç besini sahada. Koloninin sindirmesini bekle.</string>
+    <string name="live_feed_quota">Bugünkü besin: %1$d / %2$d</string>
     <string name="event_weather_title">Hava değişiyor</string>
     <string name="event_weather_desc">Saha %1$s çeviriyor.</string>
     <string name="event_diapause_entered_title">Kış uykusu başlıyor</string>

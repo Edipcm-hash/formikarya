@@ -46,6 +46,7 @@ fun SettingsScreen(
     onLanguage: (String) -> Unit,
     onRate: (ObservationRate) -> Unit,
     onNotifications: (Boolean) -> Unit,
+    onSafeObservation: (Boolean) -> Unit = {},
     notificationGranted: Boolean,
     onRequestPermission: () -> Unit,
     onSendSampleNote: () -> Unit,
@@ -101,6 +102,35 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+        item {
+            SoftCard {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = text(R.string.settings_safe_observation).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = text(R.string.settings_safe_observation_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.padding(horizontal = 6.dp))
+                    Switch(
+                        checked = prefs.safeObservation,
+                        onCheckedChange = onSafeObservation,
+                        modifier = Modifier.testTag("safe_observation_switch"),
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
                 }
             }
         }

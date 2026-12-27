@@ -57,6 +57,9 @@ class WorldState(
     var lastSimYear: Int = 1,
     /** v2.0: dünya seviyesindeki yaprak biti düğümleri; sahiplik Long koloni kimliğidir. */
     val aphidPatches: MutableList<AphidPatch> = mutableListOf(),
+    /** v2.0: aynı sim gününde en fazla üç dış besin bırakılabilir. */
+    var offeringsToday: Int = 0,
+    var offeringsDayIndex: Long = -1,
 ) {
     fun newId(): Long = nextEntityId++
 

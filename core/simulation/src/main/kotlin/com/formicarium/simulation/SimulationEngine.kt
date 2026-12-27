@@ -104,7 +104,14 @@ class SimulationEngine {
      */
     private fun applyOfferedFood(world: WorldState) {
         val ground = world.ground
+        val day = CalendarRules.at(world.tick).dayIndex
+        if (world.offeringsDayIndex != day) {
+            world.offeringsDayIndex = day
+            world.offeringsToday = 0
+        }
         for (offering in ground.drainOfferedFood()) {
+            if (world.offeringsToday >= MAX_OFFERINGS_PER_DAY) break
+            world.offeringsToday += 1
             val amount = offering.amountWde.coerceIn(1.0, 5000.0)
             ground.addPatch(
                 FoodPatch(
@@ -1190,6 +1197,8 @@ class SimulationEngine {
     }
 
     companion object {
+        /** v2.0: dışarıdan bırakılan besin için sim günü başına kota. */
+        const val MAX_OFFERINGS_PER_DAY = 3
         const val WAR_THRESHOLD = 0.80
         const val WAR_COOLDOWN_TICKS = 18L * SimulationTiming.TICKS_PER_DAY
         const val SKIRMISH_COOLDOWN_TICKS = 7L * SimulationTiming.TICKS_PER_DAY

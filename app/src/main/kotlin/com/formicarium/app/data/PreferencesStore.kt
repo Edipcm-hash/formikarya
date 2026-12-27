@@ -19,6 +19,7 @@ data class AppPreferences(
     val languageTag: String = "system",
     val rate: ObservationRate = ObservationRate.TIME_LAPSE,
     val notificationsEnabled: Boolean = true,
+    val safeObservation: Boolean = false,
     val lastTriviaAtEpochMs: Long = 0L,
     val lastTriviaIndex: Int = -1,
 ) {
@@ -36,6 +37,7 @@ class PreferencesStore(context: Context) {
         val language = stringPreferencesKey("language")
         val rate = stringPreferencesKey("observation_rate")
         val notifications = booleanPreferencesKey("notifications_enabled")
+        val safeObservation = booleanPreferencesKey("safe_observation")
         val lastTriviaAt = longPreferencesKey("last_trivia_at")
         val lastTriviaIndex = intPreferencesKey("last_trivia_index")
     }
@@ -51,6 +53,7 @@ class PreferencesStore(context: Context) {
                 languageTag = prefs[Keys.language] ?: "system",
                 rate = rate,
                 notificationsEnabled = prefs[Keys.notifications] ?: true,
+                safeObservation = prefs[Keys.safeObservation] ?: false,
                 lastTriviaAtEpochMs = prefs[Keys.lastTriviaAt] ?: 0L,
                 lastTriviaIndex = prefs[Keys.lastTriviaIndex] ?: -1,
             )
@@ -67,6 +70,10 @@ class PreferencesStore(context: Context) {
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.notifications] = enabled }
+    }
+
+    suspend fun setSafeObservation(enabled: Boolean) {
+        dataStore.edit { it[Keys.safeObservation] = enabled }
     }
 
     suspend fun recordTrivia(index: Int, atEpochMs: Long) {

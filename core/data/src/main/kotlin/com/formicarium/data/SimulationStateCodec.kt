@@ -113,6 +113,8 @@ object SimulationStateCodec {
             out.writeLong(a.ownerColonyId); out.writeFloat(a.honeydewPerTick)
             out.writeInt(a.guardWorkerCount); out.writeLong(a.foundedTick)
         }
+        out.writeInt(w.offeringsToday)
+        out.writeLong(w.offeringsDayIndex)
     }
 
     private fun writeConfig(out: DataOutputStream, c: WorldConfig) {
@@ -314,10 +316,14 @@ object SimulationStateCodec {
             }
             list
         } else emptyList()
+        val offeringsToday = if (version >= 3) input.readInt() else 0
+        val offeringsDay = if (version >= 3) input.readLong() else -1L
         val world = WorldState(
             seed = seed, config = config, environment = env, colonies = colonies, ground = ground,
             events = events, tick = tick, nextEntityId = nextId, lastDayIndex = lastDay, lastSimYear = lastYear,
             aphidPatches = aphidPatches.toMutableList(),
+            offeringsToday = offeringsToday,
+            offeringsDayIndex = offeringsDay,
         )
         // v1.2: eski kayıtlarda altı türün yuvaları aynı temel plandaydı. İstatistikleri
         // silmeden türlere özgü mimariye yükselt (güncel yuvalar için no-op).

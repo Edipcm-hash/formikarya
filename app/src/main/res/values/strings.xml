@@ -275,6 +275,11 @@
     <string name="nest_lens_reset">RESET</string>
     <string name="nest_lens_close">Close lens</string>
     <string name="nest_lens_hint">Drag: orbit · Pinch: zoom / turn · Long press: return</string>
+    <string name="settings_safe_observation">Safe observation</string>
+    <string name="settings_safe_observation_desc">Pure observation: you can watch, read and photograph, but cannot drop food into the field.</string>
+    <string name="live_safe_observation_locked">Safe observation is on — the field is left untouched.</string>
+    <string name="live_feed_limit">Today\'s three offerings are already in the field. Let the colony digest.</string>
+    <string name="live_feed_quota">Today\'s offerings: %1$d / %2$d</string>
     <string name="event_weather_title">Weather shifts</string>
     <string name="event_weather_desc">The field turns to %1$s.</string>
     <string name="event_diapause_entered_title">Dormancy begins</string>
