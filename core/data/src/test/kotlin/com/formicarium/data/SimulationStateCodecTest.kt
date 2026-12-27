@@ -12,6 +12,25 @@ import org.junit.Test
 class SimulationStateCodecTest {
     private val engine = SimulationEngine()
 
+    @Test
+    fun `real v1_4 codec v2 snapshot is read and upgraded to twenty four colonies`() {
+        val bytes = javaClass.classLoader.getResourceAsStream("legacy-v14-snapshot.bin")
+            ?.use { it.readBytes() } ?: error("legacy-v14-snapshot.bin test kaynağı yok")
+        val first = SimulationStateCodec.decode(bytes)
+        assertEquals(480L, first.tick)
+        assertEquals(24, first.world.colonies.size)
+        assertEquals(4, first.world.config.coloniesPerSpecies)
+        assertTrue(first.world.colonies.groupingBy { it.profile.id }.eachCount().values.all { it == 4 })
+        assertTrue(first.world.colonies.all { it.rivals.size == 23 })
+        assertEquals(24, first.world.ground.influence.size)
+        assertEquals(24, first.world.events.count { it.type.name == "COLONY_FOUNDED" })
+        val second = SimulationStateCodec.decode(bytes)
+        assertEquals(SimulationFingerprint.digest(first), SimulationFingerprint.digest(second))
+        val advanced = engine.step(first)
+        assertEquals(24, advanced.world.colonies.size)
+        assertTrue(advanced.world.colonies.any { it.alive })
+    }
+
     private fun sampleState(): SimulationState {
         val config = WorldConfig(
             nestWidth = 140, nestHeight = 90, fieldWidth = 30, fieldHeight = 20,
