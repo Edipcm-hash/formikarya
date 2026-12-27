@@ -231,6 +231,9 @@
     <string name="live_follow">Takip et</string>
     <string name="live_photo">Fotoğraf için arayüzü gizle</string>
     <string name="live_pheromones">Feromon izleri</string>
+    <string name="live_cinematic">Sinematik mod</string>
+    <string name="live_cinematic_kicker">SAHA FİLMİ</string>
+    <string name="live_cinematic_hint">Sinema · dönmek için herhangi bir yere dokun</string>
     <string name="timeline_filter_all">Tümü</string>
     <string name="timeline_filter_weather">Hava</string>
     <string name="timeline_filter_diapause">Kış uykusu</string>

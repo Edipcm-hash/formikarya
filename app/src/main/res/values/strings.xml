@@ -231,6 +231,9 @@
     <string name="live_follow">Follow</string>
     <string name="live_photo">Hide interface for a photo</string>
     <string name="live_pheromones">Pheromone trails</string>
+    <string name="live_cinematic">Cinematic mode</string>
+    <string name="live_cinematic_kicker">FIELD FILM</string>
+    <string name="live_cinematic_hint">Cinema · tap anywhere to return</string>
     <string name="timeline_filter_all">All</string>
     <string name="timeline_filter_weather">Weather</string>
     <string name="timeline_filter_diapause">Dormancy</string>

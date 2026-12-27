@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +103,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.formicarium.app.R
 import com.formicarium.app.ui.LocalAppLanguage
+import com.formicarium.app.ui.eventPresentation
 import com.formicarium.app.ui.formatNumber
 import com.formicarium.app.ui.roleLabel
 import com.formicarium.app.ui.speciesName
@@ -112,6 +114,8 @@ import com.formicarium.app.ui.theme.Ink
 import com.formicarium.app.ui.theme.PaperLight
 import com.formicarium.app.ui.theme.SoilDeep
 import com.formicarium.app.ui.live.LiveAntAnimator
+import com.formicarium.app.ui.live.CinematicDirector
+import com.formicarium.app.ui.live.CinematicShot
 import com.formicarium.app.ui.live.LiveAntRoute
 import com.formicarium.app.ui.live.LiveAntSeedSource
 import com.formicarium.app.ui.live.LiveRoutePlanner
@@ -182,6 +186,12 @@ fun LiveObserverScreen(
     var ambientOn by rememberSaveable { mutableStateOf(true) }
     var photoMode by rememberSaveable { mutableStateOf(false) }
     var showPheromones by rememberSaveable { mutableStateOf(false) }
+    // v2.0 — sinematik yönetmen durumu; hedef MutableState'te tutulur, render döngüsü güvenle okur.
+    val cinematicMode = remember { mutableStateOf(false) }
+    val cinematicTarget = remember { mutableStateOf<CinematicTarget?>(null) }
+    val cinematicLastEventId = remember { mutableStateOf(0L) }
+    val cinematicShotId = remember { mutableStateOf(-1L) }
+    var cinematicSubtitleVisible by remember { mutableStateOf(false) }
     var sceneBump by remember { mutableIntStateOf(0) }
     var feedTrayOpen by rememberSaveable { mutableStateOf(false) }
     var feedKindName by rememberSaveable { mutableStateOf(FoodKind.SEEDS.name) }
@@ -222,7 +232,16 @@ fun LiveObserverScreen(
             withFrameNanos { now ->
                 val dt = ((now - last) / 1_000_000_000.0).toFloat()
                 last = now
-                animationTime += dt.coerceIn(0f, 0.05f)
+                val safeDt = dt.coerceIn(0f, 0.05f)
+                animationTime += safeDt
+                cinematicTarget.value?.let { target ->
+                    // Yönetmen çekimi: kare hızından bağımsız üstel yumuşatma.
+                    val alpha = 1f - kotlin.math.exp(-safeDt * 1.8f)
+                    camera.centerX += (target.x - camera.centerX) * alpha
+                    camera.centerY += (target.y - camera.centerY) * alpha
+                    camera.zoom += (target.zoom - camera.zoom) * alpha
+                    camera.clamp()
+                }
             }
         }
     }
@@ -233,6 +252,32 @@ fun LiveObserverScreen(
     val scene = remember(snapshotKey, sceneBump) { buildScene(world) }
     val selectedSceneColony = scene.colonies.firstOrNull { it.id == selectedColonyId } ?: scene.colonies.firstOrNull()
     val placements = remember(scene) { scene.colonies.associate { it.id to LiveWorldGeometry.placement(it.index, it.nest) } }
+
+    // v2.0 — yönetmen: son sim gününün en önemli yeni olaylarına yumuşak kamera çekimleri.
+    LaunchedEffect(cinematicMode.value, world.tick / 80) {
+        if (!cinematicMode.value) {
+            cinematicTarget.value = null
+            return@LaunchedEffect
+        }
+        val shot: CinematicShot = CinematicDirector.next(world.events, cinematicLastEventId.value, world.tick)
+            ?: return@LaunchedEffect
+        cinematicLastEventId.value = shot.eventId
+        cinematicShotId.value = shot.eventId
+        val colony = world.colony(shot.colonyId) ?: return@LaunchedEffect
+        val index = SpeciesId.entries.indexOf(colony.profile.id).coerceAtLeast(0).coerceAtMost(5)
+        cinematicTarget.value = CinematicTarget(
+            LiveWorldGeometry.siteX[index],
+            LiveWorldGeometry.siteY[index] + 70f,
+            shot.zoom,
+        )
+    }
+    LaunchedEffect(cinematicShotId.value) {
+        if (cinematicShotId.value >= 0L) {
+            cinematicSubtitleVisible = true
+            delay(4000)
+            cinematicSubtitleVisible = false
+        }
+    }
 
     val routesByColony by produceState(
         initialValue = emptyMap<Long, List<LiveAntRoute>>(),
@@ -343,7 +388,9 @@ fun LiveObserverScreen(
 
     // Kullanıcı herhangi bir yere dokunduğunda en yakın görsel karıncayı bul: bilgi gerçek bireyden.
     val onTap: (Offset) -> Unit = { tap ->
-        if (photoMode) {
+        if (cinematicMode.value) {
+            cinematicMode.value = false
+        } else if (photoMode) {
             photoMode = false
         } else if (feedTrayOpen) {
             // v1.4 — gözlemci besin bırakma kipinde: dokunulan dünya noktası saha hücresine çevrilir.
@@ -396,7 +443,9 @@ fun LiveObserverScreen(
     val currentOnTap by rememberUpdatedState(onTap)
     // v1.4 — bir yuvanın üzerine basılı tut: o yuvanın içine canlı yakınlaş.
     val onLongPress: (Offset) -> Unit = { tap ->
-        if (photoMode) {
+        if (cinematicMode.value) {
+            cinematicMode.value = false
+        } else if (photoMode) {
             photoMode = false
         } else {
         val s = camera.scale()
@@ -434,6 +483,7 @@ fun LiveObserverScreen(
                     .pointerInput(camera) {
                         detectTransformGestures(panZoomLock = true) { centroid, pan, zoomChange, _ ->
                             cameraLockAntId.value = null
+                            cinematicMode.value = false
                             camera.userTransform(centroid, pan, zoomChange)
                         }
                     }
@@ -511,7 +561,7 @@ fun LiveObserverScreen(
                     ),
                 )
 
-                if (!photoMode) {
+                if (!photoMode && !cinematicMode.value) {
                     drawColonyLabels(
                         scene, labelLayouts, selectedSceneColony?.id, placements, camera, widthPx, heightPx,
                         edgePadPx, labelGapPx, labelCornerPx, labelDotPx, labelPadHPx, labelPadVPx,
@@ -522,7 +572,7 @@ fun LiveObserverScreen(
         }
 
         // ---- Üst bilgi katmanı: marka, saat, eski saha defteri sloganı ----
-        if (!photoMode) {
+        if (!photoMode && !cinematicMode.value) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -642,7 +692,7 @@ fun LiveObserverScreen(
         }
 
         // ---- Alt katman: incelenen birey kartı, koloni çipleri, ipucu ----
-        if (!photoMode) {
+        if (!photoMode && !cinematicMode.value) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -706,6 +756,27 @@ fun LiveObserverScreen(
                             text = text(R.string.live_feed),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            cinematicMode.value = true
+                            cinematicLastEventId.value = 0L
+                            cameraLockAntId.value = null
+                            selectedAntId = null
+                            feedTrayOpen = false
+                        },
+                        shape = CircleShape,
+                        color = Color(0xCC0B1511),
+                        contentColor = PaperLight,
+                        border = BorderStroke(1.dp, PaperLight.copy(alpha = 0.3f)),
+                        modifier = Modifier.size(36.dp).testTag("live_cinematic_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Movie,
+                            contentDescription = text(R.string.live_cinematic),
+                            tint = PaperLight,
+                            modifier = Modifier.padding(8.dp).size(19.dp),
                         )
                     }
                 }
@@ -851,6 +922,50 @@ fun LiveObserverScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        }
+
+        if (cinematicMode.value) {
+            val shotEvent = world.events.firstOrNull { it.id == cinematicShotId.value }
+            val presentation = shotEvent?.let { eventPresentation(context.resources, language, it, world) }
+            Box(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (cinematicSubtitleVisible && presentation != null) {
+                        Text(
+                            text = text(R.string.live_cinematic_kicker).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Amber,
+                            letterSpacing = 2.sp,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = presentation.first,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic),
+                            color = PaperLight,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("cinematic_subtitle_title"),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = presentation.second,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PaperLight.copy(alpha = 0.86f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("cinematic_subtitle_desc"),
+                        )
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    Surface(shape = RoundedCornerShape(50), color = Color(0x99000000), contentColor = PaperLight.copy(alpha = 0.7f)) {
+                        Text(
+                            text = text(R.string.live_cinematic_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag("cinematic_hint"),
+                        )
+                    }
+                }
+            }
         }
 
         if (showRelations && selectedSceneColony != null) {
@@ -1096,6 +1211,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
 private data class InspectedAnt(val colony: Colony, val ant: Ant, val speciesIndex: Int)
 
 private data class Ambient(val motes: List<Mote>, val fireflies: List<Firefly>)
+private data class CinematicTarget(val x: Float, val y: Float, val zoom: Float)
 private data class Mote(val x: Float, val y: Float, val phase: Float, val speed: Float, val size: Float)
 private data class Firefly(val x: Float, val y: Float, val phase: Float, val speed: Float, val radius: Float)
 
