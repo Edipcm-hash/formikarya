@@ -275,6 +275,7 @@
     <string name="nest_lens_reset">SIFIRLA</string>
     <string name="nest_lens_close">Lensi kapat</string>
     <string name="nest_lens_hint">Sürükle: yörünge · İki parmak: yakınlaş / döndür · Uzun basış: dön</string>
+    <string name="nest_lens_hint_2d">Güvenli 2B mod · İki parmak: yakınlaş · Uzun basış: dön</string>
     <string name="settings_safe_observation">Saf gözlem</string>
     <string name="settings_safe_observation_desc">Yalnız izle, oku ve fotoğrafla; sahaya besin bırakma. Dünya kendi kendine yaşar.</string>
     <string name="live_safe_observation_locked">Saf gözlem açık — sahaya dokunulmuyor.</string>

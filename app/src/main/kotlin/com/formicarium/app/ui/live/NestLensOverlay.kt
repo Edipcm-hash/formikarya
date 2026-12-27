@@ -1,5 +1,6 @@
 package com.formicarium.app.ui.live
 
+import android.app.ActivityManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +81,12 @@ fun NestLensOverlay(
     var yaw by remember { mutableFloatStateOf(-18f) }
     var pitch by remember { mutableFloatStateOf(28f) }
     var zoom by remember { mutableFloatStateOf(1f) }
+    val context = LocalContext.current
+    // v2.0 düşük cihaz güvenli modu: 2 GB ve altı/az RAM'li cihazlarda perspektif dönüşümü kapat,
+    // aynı canlı yuva kesitini düz 2B yakın plan olarak sun. Uygulamanın geri kalanı değişmez.
+    val lowRam = remember(context) {
+        runCatching { context.getSystemService(ActivityManager::class.java).isLowRamDevice }.getOrDefault(false)
+    }
     val nestWorldW = colony.nest.width * LiveWorldGeometry.CELL_WORLD
     val nestWorldH = colony.nest.height * LiveWorldGeometry.CELL_WORLD
     Box(modifier.fillMaxSize().background(Color(0xFF08120D)).testTag("live_nest_lens")) {
@@ -124,9 +132,11 @@ fun NestLensOverlay(
                         .fillMaxWidth(0.95f)
                         .aspectRatio(nestWorldW / nestWorldH)
                         .graphicsLayer {
-                            rotationX = pitch
-                            rotationY = yaw
-                            cameraDistance = 14f * density
+                            if (!lowRam) {
+                                rotationX = pitch
+                                rotationY = yaw
+                                cameraDistance = 14f * density
+                            }
                             scaleX = zoom
                             scaleY = zoom
                         }
@@ -186,7 +196,7 @@ fun NestLensOverlay(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = text(R.string.nest_lens_hint),
+                text = text(if (lowRam) R.string.nest_lens_hint_2d else R.string.nest_lens_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = PaperLight.copy(alpha = 0.56f),
                 modifier = Modifier.fillMaxWidth(),

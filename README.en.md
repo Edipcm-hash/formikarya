@@ -2,10 +2,10 @@
 
 **A world that runs on its own.** A living colony simulation of six real ant species that you can watch but cannot control.
 
-[![Version](https://img.shields.io/badge/version-2.0.6-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.7-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 
-[Türkçe README](README.md) · [Release notes 2.0.6](docs/release-notes-v2.0.6.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
+[Türkçe README](README.md) · [Release notes 2.0.7](docs/release-notes-v2.0.7.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
@@ -24,7 +24,7 @@
 
 ## Install
 
-Download `formikarya-v2.0.6.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
+Download `formikarya-v2.0.7.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
 
 ## Tests
 
@@ -51,11 +51,11 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 
 ## APK
 
-`artifacts/formikarya-v2.0.6.apk` · 14,142,097 bytes
+`artifacts/formikarya-v2.0.7.apk` · 14,142,625 bytes
 
-SHA-256: `bdf4420d00bff5373b62d9b903d7810212bbac722acb7a6c268faab12ee704ea`
+SHA-256: `016ebc12b7282620904262dd7791c4724107c14c1cb3ba623656ad2b069880e7`
 
-Package `com.formicarium.app` · versionName `2.0.6` · versionCode `12` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
+Package `com.formicarium.app` · versionName `2.0.7` · versionCode `13` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
 
 ## License
 

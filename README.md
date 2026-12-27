@@ -2,12 +2,12 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, izleyebildiğiniz ama kontrol edemediğiniz canlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-2.0.6-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.7-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Sürüm notları 2.0.6](docs/release-notes-v2.0.6.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
+[English README](README.en.md) · [Sürüm notları 2.0.7](docs/release-notes-v2.0.7.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
@@ -26,7 +26,7 @@
 
 ## Kurulum
 
-1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.6.apk` dosyasını indirin.
+1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.7.apk` dosyasını indirin.
 2. Android’in bilinmeyen kaynaklardan uygulama yüklemeye izin vermesini gerekirse açın.
 3. İlk açılışta yeni 24 kolonili dünya kurulur. Uygulamayı kapatabilirsiniz; geri döndüğünüzde geçen sim zamanı toplu işlenir.
 
@@ -64,11 +64,11 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 
 ## APK
 
-`artifacts/formikarya-v2.0.6.apk` · 14.142.097 bayt
+`artifacts/formikarya-v2.0.7.apk` · 14.142.625 bayt
 
-SHA-256: `bdf4420d00bff5373b62d9b903d7810212bbac722acb7a6c268faab12ee704ea`
+SHA-256: `016ebc12b7282620904262dd7791c4724107c14c1cb3ba623656ad2b069880e7`
 
-Paket: `com.formicarium.app` · versionName `2.0.6` · versionCode `12` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
+Paket: `com.formicarium.app` · versionName `2.0.7` · versionCode `13` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
 
 ## Lisans
 
