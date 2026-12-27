@@ -2,18 +2,18 @@
 
 **A world that runs on its own.** A real-time colony simulation of six real ant species that you cannot interfere with — only observe, closely.
 
-[![Version](https://img.shields.io/badge/version-1.1.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-1.2.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#architecture)
-[![Tests](https://img.shields.io/badge/tests-81%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
+[![Tests](https://img.shields.io/badge/tests-89%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report v1.1 (Turkish)](docs/qa-v1.1.0.md) · [Release notes](docs/release-notes-v1.1.0.md)
+[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report v1.2 (Turkish)](docs/qa-v1.2.0.md) · [Release notes](docs/release-notes-v1.2.0.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
-> **Formikarya is not a game.** You cannot add food, found a colony, start a war or replace a queen. You can only watch, choose a language, change the speed of time, zoom into the nest cutaway, and **watch the colony on a live full-screen stage**. The world keeps running while you are away.
+> **Formikarya is not a game.** You cannot add food, found a colony, start a war or replace a queen. You can only watch, choose a language, change the speed of time, zoom into the nest cutaway, and **observe six colonies and individual ants in a vast living world**. The world keeps running while you are away.
 
 ## Why Formikarya?
 
@@ -21,7 +21,7 @@
 - **Time survives a closed app.** When you return, elapsed real time is converted into simulation time and the same deterministic ticks are applied in batches. No estimates; the same engine runs.
 - **Six real species.** *Messor barbarus, Camponotus ligniperda, Formica rufa, Lasius niger, Pheidole pallidula, Tetramorium caespitum* — each with its own diet, life spans, temperature window, nest, nuptial-flight season and temperament.
 - **Real nests.** Every colony owns a 200×120 grid of excavated tunnels, queen/brood chambers, a food store and a midden. Workers dig new cells day by day; temperature and humidity vary cell by cell.
-- **Live full-screen observation (v1.1).** Open it from the “Watch live in full screen” button on the Garden or on a colony sheet. The sky follows the simulated hour and weather with a sun or moon, stars, hills and grass. Foragers patrol the surface around the nest entrance while the queen and traced ants walk between real chambers below. Drag sideways to travel through the nest; switch between all six colonies from the bottom strip. There are no controls except leaving.
+- **A vast living world (v1.2).** “Watch live in full screen” on the Garden opens one dark, mossy soil map: **six colonies, six species, six different nests** side by side. Pinch to zoom in and out of the 1400×2520 world and drag to explore; the − / + / fit controls and six colony chips below do the same with one finger. Harvest Terrace's deep granary galleries, Carpenter Hollow's horizontal tunnels, Red Mound's broad chamber ring, Midnight Garden's compact fan, Soldier Hollow's three-armed satellite network and Pavement Labyrinth's cross-linked grid are each drawn separately. Foragers patrol around the entrance; inside, the queen and traced individuals walk between real chambers. **Tap an ant** to see its real role, task, age, energy and health in an inspection card. Simulated day/night, stars and fireflies, real food patches (seeds, honeydew, prey, fungus), species-coloured territory halos and detailed jointed ant sprites complete the scene. Old v1.1 worlds have their single-plan nests upgraded automatically while colony statistics are kept.
 - **Exact population, traced individuals.** Population is kept precisely as cohort counts. Every queen is a real individual; up to 48 workers are shown as a “traced sample” with age, energy, task and position. This avoids simulating a hundred thousand moving sprites, without making the observation shallow.
 - **Hunger, disease, warfare, a queen duel.** Stress, protein debt, fungal/mite outbreaks, waste load, adaptive soldier production, territorial fights, orphaning and colony collapse are modelled by explicit rules.
 - **Offline science.** **2,214 offline notes** ship inside the app: 14 curated species notes + 2,200 GBIF Backbone records for 1,100 accepted ant species. Every fact carries its source. No network request is ever made.
@@ -30,19 +30,19 @@
 
 ## Screenshots
 
-| Live full-screen observation — Turkish | Live full-screen observation — English | Nest cutaway — drag & pinch |
+| Living world — Turkish | Living world — English | Close-up: Red Mound (Formica rufa) |
 |:--:|:--:|:--:|
-| <img src="docs/screenshots/live_tr.png" width="270" alt="Turkish live full-screen observation" /> | <img src="docs/screenshots/live_en.png" width="270" alt="English live full-screen observation" /> | <img src="docs/screenshots/detail_en.png" width="270" alt="Nest cutaway" /> |
-| **Garden — living field map** | **Colonies** | **Species — with confidence** |
-| <img src="docs/screenshots/home_en.png" width="270" alt="English Garden screen" /> | <img src="docs/screenshots/colonies_en.png" width="270" alt="Colony cards" /> | <img src="docs/screenshots/species_en.png" width="270" alt="Species sheet" /> |
-| **Timeline** | **Settings** | **A small note** |
-| <img src="docs/screenshots/timeline_tr.png" width="270" alt="Timeline" /> | <img src="docs/screenshots/settings_en.png" width="270" alt="Settings" /> | <img src="docs/screenshots/notif_tr.png" width="270" alt="A small note notification" /> |
+| <img src="docs/screenshots/world_tr.png" width="270" alt="Turkish living world map with six colonies" /> | <img src="docs/screenshots/world_en.png" width="270" alt="English living world map with six colonies" /> | <img src="docs/screenshots/world_detail_tr.png" width="270" alt="3.3× close-up of the Formica rufa nest" /> |
+| **Tap an ant: real individual card** | **Garden — living field map** | **Species — with confidence** |
+| <img src="docs/screenshots/world_inspect_tr.png" width="270" alt="Worker ant inspection card with role, task, age, energy and health" /> | <img src="docs/screenshots/home_en.png" width="270" alt="English Garden screen" /> | <img src="docs/screenshots/species_en.png" width="270" alt="Species sheet" /> |
+| **Colonies** | **Timeline** | **Settings** |
+| <img src="docs/screenshots/colonies_en.png" width="270" alt="Colony cards" /> | <img src="docs/screenshots/timeline_tr.png" width="270" alt="Timeline" /> | <img src="docs/screenshots/settings_en.png" width="270" alt="Settings" /> |
 
 **Small notes:** occasional true facts about ants. Each notification carries its source and asks nothing of you. Try “Send a sample note” in Settings.
 
 ## Install
 
-1. Download `formikarya-v1.1.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
+1. Download `formikarya-v1.2.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
 2. Allow installation from this source if Android asks; install the APK.
 3. On first launch Android asks for notification permission. If you decline, the world still runs; only the small notes stay quiet.
 4. You may close the app. On your return Formikarya has already caught up with the elapsed time.
@@ -55,25 +55,25 @@
 .\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest
 BUILD SUCCESSFUL
 
-81 tests, 0 failed, 0 skipped (71 JVM + 10 Android instrumentation)
+89 tests, 0 failed, 0 skipped (78 JVM + 11 Android instrumentation)
   JVM
-    :core:domain      44 tests — model, species catalog, calendar, physiology, nest, pheromones, disease, combat
+    :core:domain      47 tests — model, species catalog, calendar, physiology, nest, pheromones, disease, combat; six different nest silhouettes, chamber reachability, legacy-world upgrade
     :core:simulation  20 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch
     :core:data         3 tests — binary codec, exact round-trip, same-future restoration, corrupt input rejected
-    :app               4 tests — live route planner: BFS paths on excavated cells, surface/underground roles, different chamber targets
+    :app               8 tests — live route planner (BFS, surface/underground roles, chamber targets) + world geometry (entrance alignment, surface patrol, movement inside real nest bounds, role scales)
   Android instrumentation (API 36 emulator)
-    :app               6 tests — Garden, speed controls, colony detail + NestViewer, Timeline, Species/trivia, TR↔EN, sample-note button, live view open/switch/exit
+    :app               7 tests — Garden, speed controls, colony detail + NestViewer, Timeline, Species/trivia, TR↔EN, sample-note button, live world open/colony switch/exit, zoom controls, two-finger pinch zoom
     :core:data         4 tests — Room checkpoint + journal, advancing a day, corrupt-snapshot recovery, wipe
 
 Android lint (app debug + app release + core:data): 0 errors.
   app: 26 warnings; data: 8 warnings (dependency-update hints, plural suggestions, one icon-folder note)
 ```
 
-Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [v1.1 QA](docs/qa-v1.1.0.md) · [v1.0 QA (archive)](docs/qa-v1.0.md) (Turkish).
+Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [v1.2 QA](docs/qa-v1.2.0.md) · [v1.1 QA (archive)](docs/qa-v1.1.0.md) · [v1.0 QA (archive)](docs/qa-v1.0.md) (Turkish).
 
-**Verified on an emulator (Android 16, 1080×2340):** debug and release APK install; Garden, Timeline, Species, Settings, colony detail and live full-screen observation; real nest rendering; live day/night sky, walking individuals, sideways drag, switching all six colonies and restoring system bars on exit; instant TR↔EN switching; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after `force-stop` (tick 591→1286, 34,798 ms wall-clock delta).
+**Verified on an emulator (Android 16, 1080×2340):** debug and release APK install; Garden, Timeline, Species, Settings, colony detail and the living world; six different nests, day/dawn/night, fireflies, real food patches, two-finger pinch zoom, one-finger drag, − / + / fit buttons, focusing a colony chip, tapping an ant for its real role/task/age/energy/health card, instant TR↔EN switching and restoring system bars on exit; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after `force-stop` (tick 591→1286, 34,798 ms wall-clock delta).
 
-**Not yet measured / missing:** 60 FPS rendering and battery on a real Pixel 10 Pro XL; device time for an 8-hour 3600× offline catch-up; automated pinch-zoom gesture test (code and reset button exist); widget and photo mode; scientific calibration. Full risk list: [architecture](docs/architecture.md#10-açık-riskler).
+**Not yet measured / missing:** 60 FPS rendering and battery on a real Pixel 10 Pro XL; device time for an 8-hour 3600× offline catch-up; automated pinch-zoom test for the colony-detail `NestViewer` (the living-world pinch zoom is tested automatically); widget and photo mode; scientific calibration. Full risk list: [architecture](docs/architecture.md#10-açık-riskler).
 
 ## Architecture
 
@@ -133,10 +133,10 @@ Nest depth, temperature, humidity, aggression, foraging style, diapause, nuptial
 
 - Food abundance and growth feedbacks are calibrated from model assumptions; long runs can show boom and bust. This is an observational simulation, not an ecological forecast.
 - Queen duels are a rare “nest raid” abstraction, not a daily event in real ants.
-- v1.0 persistence is checkpoint + journal, not fully normalized delta tables. An 8-hour 3600× catch-up is 576,000 ticks; device duration has not been measured.
+- v1.2 persistence is checkpoint + journal, not fully normalized delta tables. An 8-hour 3600× catch-up is 576,000 ticks; device duration has not been measured.
 - The foreground service runs a 20 Hz loop in the background; Doze/battery behaviour still needs testing on real hardware.
-- Ants walking in the live view follow **render-layer visual routes**; those routes do not change the engine's numeric individuals. They are BFS paths over real excavated cells, and role/task determine the target chamber.
-- Widget and photo mode are out of scope for v1.0.
+- Ants walking in the living world follow **render-layer visual routes**; those routes do not change the engine's numeric individuals. They are BFS paths over real excavated cells, and role/task determine the target chamber. Role, task, age, energy and health shown when an ant is tapped are read directly from the real individual.
+- Widget and photo mode are out of scope for v1.2.
 - Low-confidence `[T]`/`[M]` species fields need field/measurement data.
 
 ## Project layout

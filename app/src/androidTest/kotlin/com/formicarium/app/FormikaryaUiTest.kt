@@ -1,6 +1,9 @@
 package com.formicarium.app
 
 import android.Manifest
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -8,8 +11,10 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.pinch
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import org.junit.Before
@@ -147,6 +152,13 @@ class FormikaryaUiTest {
         waitForLiveTag("screen_live")
         compose.onNodeWithTag("live_canvas", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("live_species_name", useUnmergedTree = true).assertTextEquals("Messor barbarus")
+        assertTrue(liveTagText("live_zoom_level") == "1.0×")
+
+        // Düğmeyle yakınlaşma seçili koloniye odaklanır; tüm dünyaya dönüş 1.0× yapar.
+        compose.onNodeWithTag("live_zoom_in", useUnmergedTree = true).performClick()
+        waitForLiveText("live_zoom_level") { it != "1.0×" }
+        compose.onNodeWithTag("live_fit", useUnmergedTree = true).performClick()
+        waitForLiveText("live_zoom_level") { it == "1.0×" }
 
         compose.onNodeWithTag("live_chip_1", useUnmergedTree = true).performClick()
         waitForLiveSpecies("Camponotus ligniperda")
@@ -155,6 +167,47 @@ class FormikaryaUiTest {
         waitForTag("screen_home")
         assertTrue(compose.onAllNodesWithTag("screen_live", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("The shared field").assertExists()
+    }
+
+    @Test
+    fun liveViewAcceptsPinchZoomOnTheWorldCanvas() {
+        compose.onNodeWithTag("screen_home").performScrollToNode(hasTestTag("live_open_button"))
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("live_open_button").performClick()
+        waitForLiveTag("screen_live")
+        assertTrue(liveTagText("live_zoom_level") == "1.0×")
+
+        compose.onNodeWithTag("live_canvas", useUnmergedTree = true).performTouchInput {
+            pinch(
+                start0 = Offset(centerX - 90f, centerY),
+                end0 = Offset(centerX - 310f, centerY),
+                start1 = Offset(centerX + 90f, centerY),
+                end1 = Offset(centerX + 310f, centerY),
+                durationMillis = 450,
+            )
+        }
+        waitForLiveText("live_zoom_level") { it != "1.0×" }
+
+        compose.onNodeWithTag("live_exit", useUnmergedTree = true).performClick()
+        compose.mainClock.autoAdvance = true
+        waitForTag("screen_home")
+    }
+
+    private fun liveTagText(tag: String): String =
+        compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+            .config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
+
+    private fun waitForLiveText(tag: String, predicate: (String) -> Boolean) {
+        var found = false
+        for (i in 0 until 80) {
+            compose.mainClock.advanceTimeBy(100)
+            val value = runCatching { liveTagText(tag) }.getOrDefault("")
+            if (predicate(value)) {
+                found = true
+                break
+            }
+        }
+        assertTrue("Canlı metin '$tag' beklenen değere ulaşmadı", found)
     }
 
     private fun waitForLiveTag(tag: String) {

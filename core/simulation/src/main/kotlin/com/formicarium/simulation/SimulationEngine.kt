@@ -452,7 +452,10 @@ class SimulationEngine {
         colony.health = colony.health.coerceIn(0.05, 1.0)
 
         // Yuva genişlemesi: nüfus arttıkça daha fazla hücre gerekir; işçiler kazı işçiliği üretir.
-        val requiredCells = (60.0 + colony.counts.nonQueenWorkforce * 4.5).toInt()
+        // v1.2: türlere özgü yuvalar daha zengin bir başlangıç ağıyla gelir (9–12 oda, yan
+        // galeriler). Nüfus başına gereken hücre eşiği bu yeni başlangıç boyutuna göre kalibre
+        // edildi; küçük koloniler hâlâ nüfusları arttıkça gerçekten kazmaya devam eder.
+        val requiredCells = (60.0 + colony.counts.nonQueenWorkforce * 9.0).toInt()
             .coerceAtMost((colony.nest.width * colony.nest.height * 0.60).toInt())
         if (colony.nest.countAll() < requiredCells && colony.nest.expansionRemaining > 0) {
             val activity = ColonyBiology.activityFactor(colony, env, calendar)

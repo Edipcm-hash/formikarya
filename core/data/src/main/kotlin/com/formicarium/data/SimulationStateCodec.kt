@@ -26,6 +26,7 @@ import com.formicarium.domain.model.GridPoint
 import com.formicarium.domain.model.InfectionState
 import com.formicarium.domain.model.InfectionType
 import com.formicarium.domain.model.NestGrid
+import com.formicarium.domain.model.NestArchitect
 import com.formicarium.domain.model.PheromoneMap
 import com.formicarium.domain.model.Rivalry
 import com.formicarium.domain.model.Season
@@ -279,6 +280,9 @@ object SimulationStateCodec {
             seed = seed, config = config, environment = env, colonies = colonies, ground = ground,
             events = events, tick = tick, nextEntityId = nextId, lastDayIndex = lastDay, lastSimYear = lastYear,
         )
+        // v1.2: eski kayıtlarda altı türün yuvaları aynı temel plandaydı. İstatistikleri
+        // silmeden türlere özgü mimariye yükselt (güncel yuvalar için no-op).
+        NestArchitect.upgradeLegacyGeometry(world)
         return SimulationState(world, rngState, carry)
     }
 

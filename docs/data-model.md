@@ -1,4 +1,4 @@
-# Formikarya (Formicarium) — Veri modeli (v1.1)
+# Formikarya (Formicarium) — Veri modeli (v1.2)
 
 Bu belge, **uygulanan** domain modelini ve **uygulanan** Room kalıcılığını anlatır. İlk tasarımdaki normalize edilmiş delta tabloları (`brood_cohorts`, `observed_ants`, `nest_grids`, `pheromones`, `rivalries` …) v1.0'da ayrı Room tabloları olarak açılmadı; bu veriler sürümlü ikili checkpoint BLOB'unun içinde tutulur. Gerekçe: tam durumun tek kodekle bütünlüklü geri yüklenmesi ve sınırlı geliştirme süresinde hata riskinin azalması.
 

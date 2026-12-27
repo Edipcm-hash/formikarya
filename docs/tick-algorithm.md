@@ -173,7 +173,7 @@ Yeni gün `cal.dayIndex != lastDayIndex` olduğunda, tick'in sürekli kısmında
        d. Gözlem bireyleri yaşlanır; enerji/sağlık koloni durumuna sürüklenir.
        e. Sağlık, stres, moral, çöp temizliği (workers×0.12 + nurses×0.025 / gün) güncellenir.
        f. Yuva genişlemesi:
-          requiredCells = min(0.60×alan, 60 + 4.5×nonQueenWorkforce)
+requiredCells = min(0.60×alan, 60 + 9.0×nonQueenWorkforce)   # v1.2: daha zengin tür yuvaları için yeniden kalibre
           if countAll < requiredCells && kuyruk dolu:
               excavationUnits += workers×0.35×activity
               her 25 birimde: nest.excavateNext(); EXCAVATION olayı (ilk hücre için)
