@@ -3,9 +3,14 @@ package com.formicarium.app.simulation
 import com.formicarium.app.data.PreferencesStore
 import com.formicarium.data.SimulationRepository
 import com.formicarium.domain.model.ObservationRate
+import com.formicarium.domain.model.FoodKind
+import com.formicarium.domain.model.FoodOffering
+import com.formicarium.snapshot.FrameProjector
+import com.formicarium.snapshot.WorldFrame
 import com.formicarium.simulation.BatchCatchUp
 import com.formicarium.simulation.SimulationEngine
 import com.formicarium.simulation.SimulationState
+import com.formicarium.simulation.WorldCommand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,11 +66,19 @@ class SimulationController(
 
     private val _uiState = MutableStateFlow(AppUiState())
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
+    private val _frames = MutableStateFlow<WorldFrame?>(null)
+    /** 2.0: UI/render için değişmez dünya kareleri. Eski ekranlar geçiş boyunca uiState kullanır. */
+    val frames: StateFlow<WorldFrame?> = _frames.asStateFlow()
 
     fun initialize() {
         if (initialized) return
         initialized = true
         scope.launch { loadAndCatchUp() }
+        scope.launch {
+            _uiState.collect { ui ->
+                ui.simulation?.let { _frames.value = FrameProjector.capture(it.world) }
+            }
+        }
         scope.launch {
             preferences.data.collect { if (it.rate != currentRate) currentRate = it.rate }
         }
@@ -133,6 +146,28 @@ class SimulationController(
         currentRate = rate
         scope.launch { preferences.setRate(rate) }
     }
+
+    /**
+     * Tek yazıcılı komut yolu. UI (ör. canlı dünyada besin bırakma) buradan istek gönderir;
+     * uygulama motorun mutex'i içinde yapılır ve değişmez frame'e yansır.
+     */
+    fun submit(command: WorldCommand) {
+        scope.launch {
+            mutex.withLock {
+                val current = state ?: return@withLock
+                when (command) {
+                    is WorldCommand.OfferFood -> current.world.ground.offerFood(
+                        FoodOffering(command.kind, command.x, command.y, command.amountWde),
+                    )
+                }
+                _uiState.update { it.copy(revision = it.revision + 1) }
+                _frames.value = FrameProjector.capture(current.world)
+            }
+        }
+    }
+
+    fun offerFood(kind: FoodKind, x: Int, y: Int, amountWde: Double) =
+        submit(WorldCommand.OfferFood(kind, x, y, amountWde))
 
     private suspend fun advanceRealtime() {
         mutex.withLock {

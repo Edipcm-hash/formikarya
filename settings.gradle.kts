@@ -18,5 +18,6 @@ rootProject.name = "Formicarium"
 
 include(":core:domain")
 include(":core:simulation")
+include(":core:snapshot")
 include(":core:data")
 include(":app")

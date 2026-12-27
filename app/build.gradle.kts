@@ -75,6 +75,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:domain"))
     implementation(project(":core:simulation"))
+    implementation(project(":core:snapshot"))
 
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)

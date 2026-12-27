@@ -158,6 +158,7 @@ fun LiveObserverScreen(
     world: WorldState,
     initialColonyId: Long,
     onExit: () -> Unit,
+    onOfferFood: ((FoodKind, Int, Int, Double) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val language = LocalAppLanguage.current
@@ -316,7 +317,10 @@ fun LiveObserverScreen(
             val fx = (((wx - 130f) / (LiveWorldGeometry.WORLD_WIDTH - 260f)) * ground.width - 0.5f).roundToInt().coerceIn(0, ground.width - 1)
             val fy = (((wy - 250f) / (LiveWorldGeometry.WORLD_HEIGHT - 500f)) * ground.height - 0.5f).roundToInt().coerceIn(0, ground.height - 1)
             val kind = feedKind
-            world.ground.offerFood(FoodOffering(kind = kind, x = fx, y = fy, amountWde = if (kind == FoodKind.PREY) 170.0 else 220.0))
+            val amount = if (kind == FoodKind.PREY) 170.0 else 220.0
+            val offer = onOfferFood
+            if (offer != null) offer(kind, fx, fy, amount)
+            else world.ground.offerFood(FoodOffering(kind = kind, x = fx, y = fy, amountWde = amount))
             val label = context.getString(
                 when (kind) {
                     FoodKind.HONEYDEW -> R.string.live_feed_kind_honeydew

@@ -6,6 +6,7 @@ import com.formicarium.app.FormikaryaApplication
 import com.formicarium.app.data.AppPreferences
 import com.formicarium.app.simulation.AppUiState
 import com.formicarium.domain.model.ObservationRate
+import com.formicarium.domain.model.FoodKind
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -27,6 +28,8 @@ class FormikaryaViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun retry() = container.controller.retry()
+    fun offerFood(kind: FoodKind, x: Int, y: Int, amountWde: Double) =
+        container.controller.offerFood(kind, x, y, amountWde)
 
     /** Ayarlardan "örnek not" — çevrimdışı bilgi kümesinden sıradaki gerçek kaydı bildirim olarak gösterir. */
     fun sendSampleTrivia() {

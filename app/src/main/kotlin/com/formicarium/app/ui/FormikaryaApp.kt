@@ -166,6 +166,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                 world = liveWorld,
                 initialColonyId = liveColony.id,
                 onExit = { liveColonyId = null },
+                onOfferFood = viewModel::offerFood,
                 modifier = Modifier.fillMaxSize(),
             )
         }
