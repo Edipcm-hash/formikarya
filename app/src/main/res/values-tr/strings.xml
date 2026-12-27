@@ -271,6 +271,10 @@
     <string name="journal_subtitle">Ne oldu, ne bilmeye değer?</string>
     <string name="journal_tab_flow">Saha akışı</string>
     <string name="journal_tab_notes">Saha notları</string>
+    <string name="nest_lens_kicker">YUVA LENSLİ · 3D</string>
+    <string name="nest_lens_reset">SIFIRLA</string>
+    <string name="nest_lens_close">Lensi kapat</string>
+    <string name="nest_lens_hint">Sürükle: yörünge · İki parmak: yakınlaş / döndür · Uzun basış: dön</string>
     <string name="event_weather_title">Hava değişiyor</string>
     <string name="event_weather_desc">Saha %1$s çeviriyor.</string>
     <string name="event_diapause_entered_title">Kış uykusu başlıyor</string>

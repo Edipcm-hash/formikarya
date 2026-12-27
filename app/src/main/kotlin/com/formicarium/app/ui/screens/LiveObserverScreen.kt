@@ -126,6 +126,7 @@ import com.formicarium.app.ui.live.LiveRoutePlanner
 import com.formicarium.app.ui.live.LiveWorldGeometry
 import com.formicarium.app.ui.live.SampledAntWorld
 import com.formicarium.app.ui.live.NestPlacement
+import com.formicarium.app.ui.live.NestLensOverlay
 import com.formicarium.app.ui.live.livePalette
 import com.formicarium.app.ui.live.renderAntSprite
 import com.formicarium.app.ui.live.renderNestLayer
@@ -189,6 +190,7 @@ fun LiveObserverScreen(
     var focusedRelationKey by rememberSaveable { mutableStateOf<String?>(null) }
     var ambientOn by rememberSaveable { mutableStateOf(true) }
     var photoMode by rememberSaveable { mutableStateOf(false) }
+    var lensColonyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showPheromones by rememberSaveable { mutableStateOf(false) }
     // v2.0 — sinematik yönetmen durumu; hedef MutableState'te tutulur, render döngüsü güvenle okur.
     val cinematicMode = remember { mutableStateOf(false) }
@@ -225,9 +227,12 @@ fun LiveObserverScreen(
     }
     val camera = remember { LiveCameraState() }
 
-    BackHandler(enabled = !showRelations, onBack = onExit)
+    BackHandler(enabled = !showRelations && lensColonyId == null, onBack = onExit)
     if (showRelations) {
         BackHandler { showRelations = false }
+    }
+    if (lensColonyId != null) {
+        BackHandler { lensColonyId = null }
     }
     ImmersiveBars(activity, view, darkTheme)
 
@@ -479,6 +484,7 @@ fun LiveObserverScreen(
             feedTrayOpen = false
             focusedRelationKey = null
             camera.focus(LiveWorldGeometry.siteX[nearest.siteIndex], LiveWorldGeometry.siteY[nearest.siteIndex] + 80f, 3.0f)
+            lensColonyId = nearest.id
         }
         }
     }
@@ -1005,6 +1011,26 @@ fun LiveObserverScreen(
                 },
                 onClose = { showRelations = false },
             )
+        }
+
+        val lensId = lensColonyId
+        val lensScene = scene.colonies.firstOrNull { it.id == lensId }
+        val lensWorld = lensId?.let { world.colony(it) }
+        if (lensScene != null && lensWorld != null) {
+            val lensPlacement = placements[lensScene.id]
+            if (lensPlacement != null) {
+                NestLensOverlay(
+                    colony = lensWorld,
+                    placement = lensPlacement,
+                    nestLayer = nestLayers[lensScene.id],
+                    routes = routesByColony[lensScene.id].orEmpty(),
+                    sprites = sprites[lensScene.id].orEmpty(),
+                    animationTime = animationTime,
+                    siteName = siteNameText(lensScene.siteIndex, context),
+                    commonName = if (language == com.formicarium.app.i18n.AppLanguage.TR) lensWorld.profile.commonNameTr else lensWorld.profile.commonNameEn,
+                    onClose = { lensColonyId = null },
+                )
+            }
         }
     }
 }

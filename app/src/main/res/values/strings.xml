@@ -271,6 +271,10 @@
     <string name="journal_subtitle">What happened, and what is worth knowing.</string>
     <string name="journal_tab_flow">Field diary</string>
     <string name="journal_tab_notes">Field notes</string>
+    <string name="nest_lens_kicker">NEST LENS · 3D</string>
+    <string name="nest_lens_reset">RESET</string>
+    <string name="nest_lens_close">Close lens</string>
+    <string name="nest_lens_hint">Drag: orbit · Pinch: zoom / turn · Long press: return</string>
     <string name="event_weather_title">Weather shifts</string>
     <string name="event_weather_desc">The field turns to %1$s.</string>
     <string name="event_diapause_entered_title">Dormancy begins</string>
