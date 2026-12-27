@@ -45,7 +45,7 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 - LOD is mostly at render level; the engine simulates all 24 colonies in detail.
 - WorldFrame migration, a separate design-system module and tablet layouts are incomplete.
 - The interesting-note pool grew to 122 sourced notes in 2.0.1 (it was 32 in the 2.0.0 APK).
-- No Macrobenchmark, FPS/battery measurement or real v1.4 snapshot fixtures; first launch took 30–40 s on the emulator.
+- No Macrobenchmark; a 20-second emulator run with a software GPU averaged ~30 FPS at p50 61 ms, missing the 60 FPS target. Details: [performance measurement (Turkish)](docs/performance-v2.0.3.md). First launch took 30–40 s on the emulator.
 - Upgrading a v1.4 save to 24 colonies is covered by a real v1.4.0 codec-v2 snapshot fixture test.
 - Widget, PNG export, clip recording, keyboard shortcuts and extra species are deferred to 2.1.
 

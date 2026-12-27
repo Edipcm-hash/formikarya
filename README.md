@@ -58,7 +58,7 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 - LOD ağırlıklı olarak render katmanındadır; motor 24 koloniyi ayrıntılı simüle eder.
 - WorldFrame geçişi ve ayrı tasarım sistemi/tablet düzeni tamamlanmadı.
 - İlginç not havuzu 2.0.1’de 122 kaynaklı nota çıktı; 2.0.0 APK’sında 32’ydi.
-- Macrobenchmark, FPS/pil ölçümü, gerçek v1.4 snapshot fixture’ları yok; ilk açılış emülatörde 30–40 s sürdü.
+- Macrobenchmark yok; yazılım GPU’lu emülatörde canlı dünya 20 sn ölçümü ~30 FPS, p50 61 ms (60 FPS hedefi karşılanmadı). Ayrıntı: [performans ölçümü](docs/performance-v2.0.3.md). İlk açılış emülatörde 30–40 s sürdü.
 - v1.4 kayıtlarının 24 koloniye göçü gerçek eski snapshot fixture’ıyla test edildi.
 - Widget, PNG dışa aktarma, klip, klavye kısayolları ve ek türler 2.1’e bırakıldı.
 
