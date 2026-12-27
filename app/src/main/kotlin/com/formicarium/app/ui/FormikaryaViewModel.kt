@@ -33,7 +33,7 @@ class FormikaryaViewModel(application: Application) : AndroidViewModel(applicati
         container.appScope.launch {
             val prefs = container.preferences.data.first()
             if (!prefs.notificationsEnabled || !container.notifications.canPostNotifications()) return@launch
-            val facts = container.triviaRepository.all()
+            val facts = container.triviaRepository.interesting()
             if (facts.isEmpty()) return@launch
             val next = (prefs.lastTriviaIndex + 1).coerceAtLeast(0) % facts.size
             if (container.notifications.showTrivia(facts[next], prefs.languageTag)) {

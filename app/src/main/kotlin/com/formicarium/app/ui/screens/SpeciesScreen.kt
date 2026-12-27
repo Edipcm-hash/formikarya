@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -61,9 +62,19 @@ import com.formicarium.domain.model.SpeciesProfile
 fun SpeciesScreen(triviaRepository: TriviaRepository, modifier: Modifier = Modifier) {
     val language = LocalAppLanguage.current
     val facts by produceState<List<TriviaFact>?>(initialValue = null, triviaRepository) {
-        value = triviaRepository.all()
+        value = triviaRepository.interesting()
     }
     var noteOffset by rememberSaveable { mutableIntStateOf(0) }
+    // v1.4: Minik bilgi kartı ekranda açıkken her 3 dakikada yeni, ilginç bir nota geçer.
+    LaunchedEffect(facts?.size) {
+        val list = facts ?: return@LaunchedEffect
+        if (list.size > 1) {
+            while (true) {
+                kotlinx.coroutines.delay(180_000)
+                noteOffset = (noteOffset + 1) % list.size
+            }
+        }
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_species"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 30.dp),

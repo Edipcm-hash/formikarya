@@ -22,12 +22,24 @@ class TriviaRepository(context: Context) {
     private val appContext = context.applicationContext
     private val mutex = Mutex()
     @Volatile private var cached: List<TriviaFact>? = null
+    @Volatile private var cachedInteresting: List<TriviaFact>? = null
 
     suspend fun all(): List<TriviaFact> {
         cached?.let { return it }
         return mutex.withLock {
             cached ?: loadFromAsset().also { cached = it }
         }
+    }
+
+    /**
+     * v1.4 — "Minik bilgiler" yalnızca insan için yazılmış ilginç notları gösterir; GBIF
+     * taksonomi/yazar satırları bu akışın dışında tutulur. Tüm çevrimdışı arşiv [all] ile korunur.
+     */
+    suspend fun interesting(): List<TriviaFact> {
+        cachedInteresting?.let { return it }
+        val curated = all().filter { !it.source.startsWith("GBIF", ignoreCase = true) }
+        cachedInteresting = curated
+        return curated
     }
 
     private suspend fun loadFromAsset(): List<TriviaFact> = withContext(Dispatchers.IO) {

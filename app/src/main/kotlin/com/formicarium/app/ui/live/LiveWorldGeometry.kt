@@ -64,6 +64,7 @@ data class SampledAntWorld(
     val worldY: Float,
     val headingRad: Float,
     val bodyScale: Float,
+    val walkPhase: Float = 0f,
 )
 
 /**
@@ -90,7 +91,7 @@ object LiveAntAnimator {
             val heading = sin(time * 1.6f + route.phase * 6.283f) * 0.16f + if (route.role == AntRole.QUEEN) PI.toFloat() else 0f
             return SampledAntWorld(
                 placement.worldX(points[0].x + 0.5f), placement.worldY(points[0].y + 0.5f),
-                heading, body,
+                heading, body, time * 0.6f + route.phase * 4f,
             )
         }
         var total = 0f
@@ -101,7 +102,9 @@ object LiveAntAnimator {
         }
         if (total <= 0f) return null
         val cycle = total * 2f
-        val travel = ((time * route.speedCellsPerSecond + route.phase * cycle) % cycle + cycle) % cycle
+        // v1.4: hızlanıp yavaşlayan doğal adım ritmi; efektif zaman monoton arttığı için geri gitmez.
+        val effectiveTime = time + 0.25f * sin(time * 0.55f + route.phase * 9f)
+        val travel = ((effectiveTime * route.speedCellsPerSecond + route.phase * cycle) % cycle + cycle) % cycle
         val forward = travel <= total
         val distance = if (forward) travel else cycle - travel
         var accumulated = 0f
@@ -135,6 +138,7 @@ object LiveAntAnimator {
             worldY = placement.worldY(gy),
             headingRad = heading + sin(time * 2.3f + route.phase * 20f) * 0.11f,
             bodyScale = body,
+            walkPhase = travel * 2.6f + route.phase * 12f,
         )
     }
 
@@ -143,19 +147,22 @@ object LiveAntAnimator {
         val idAbs = abs(route.id)
         val patrol = 13f + (idAbs % 6).toFloat() * 3.1f
         val omega = 0.19f + (idAbs % 5).toFloat() * 0.026f
-        val rx = patrol * (1.0f + 0.22f * sin(time * 0.37f + phase * 1.7f))
-        val ry = patrol * (0.40f + 0.15f * sin(time * 0.29f + phase))
+        // v1.4: devriyede de durup hızlanan bir ritim ve bacak salınımı.
+        val t = time + 0.30f * sin(time * 0.42f + phase * 1.7f)
+        val rx = patrol * (1.0f + 0.22f * sin(t * 0.37f + phase * 1.7f))
+        val ry = patrol * (0.40f + 0.15f * sin(t * 0.29f + phase))
         fun gxAt(t: Float): Float = placement.nestWidth * 0.5f + 0.5f + cos(t * omega + phase) * rx
         fun gyAt(t: Float): Float = 8.5f + sin(t * omega + phase) * ry + sin(t * 0.73f + phase * 2f) * 1.3f
-        val gx = gxAt(time)
-        val gy = gyAt(time)
+        val gx = gxAt(t)
+        val gy = gyAt(t)
         val dt = 0.04f
-        val heading = atan2(gyAt(time + dt) - gy, gxAt(time + dt) - gx)
+        val heading = atan2(gyAt(t + dt) - gy, gxAt(t + dt) - gx)
         return SampledAntWorld(
             worldX = placement.worldX(gx),
             worldY = placement.worldY(gy),
             headingRad = heading,
             bodyScale = LiveWorldGeometry.SPRITE_WORLD * LiveWorldGeometry.roleScale(route.role),
+            walkPhase = time * (3.2f + (idAbs % 4) * 0.28f) + ordinal * 0.7f,
         )
     }
 }

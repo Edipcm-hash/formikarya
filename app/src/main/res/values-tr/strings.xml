@@ -52,7 +52,7 @@
     <string name="home_field_subtitle">Besin yamaları, kaşif izleri ve bölge.</string>
     <string name="home_colonies_title">Koloniler</string>
     <string name="home_colonies_subtitle">%1$d yaşıyor, %2$d kurulu · yalnızca izle</string>
-    <string name="home_footer">Kumanda yok, besin ekleme yok, müdahale yok. Dünya kendi kendine dönüyor.</string>
+    <string name="home_footer">Dünya kendi kendine dönüyor. Sen izlersin — istersen küçük bir besin bırakırsın.</string>
     <string name="legend_seeds">Tohum</string>
     <string name="legend_honeydew">Bal özü</string>
     <string name="legend_prey">Av</string>
@@ -145,7 +145,7 @@
     <string name="species_trivia_loading">Defter açılıyor…</string>
 
     <string name="settings_title">Sessiz kumandalar</string>
-    <string name="settings_subtitle">Koloniye müdahale edemezsin. Onu nasıl izleyeceğini değiştirebilirsin.</string>
+    <string name="settings_subtitle">Koloni kendi kararlarını verir. İstersen küçük bir besin bırakarak onu izlemeye devam edebilirsin.</string>
     <string name="settings_language">Dil</string>
     <string name="settings_language_desc">Arayüz anında değişir. Koloni bunu fark etmez.</string>
     <string name="language_system">Sistem</string>
@@ -162,7 +162,7 @@
     <string name="settings_data_body">Dünya, checkpoint kayıtlarıyla yerel olarak saklanır. Uygulama kapalıyken geçen süre hesaplanır ve aynı deterministik adımlar işlenir. Hiçbir veri yüklenmez.</string>
     <string name="settings_about_title">Formikarya hakkında</string>
     <string name="settings_version">Sürüm %1$s · %2$d</string>
-    <string name="settings_about_body">Altı karınca kolonisinin acelesiz gözlemi: saf Kotlin simülasyon motoru, Compose ile çizilir. Besin ekleme ya da müdahale yok.</string>
+    <string name="settings_about_body">Altı karınca kolonisinin acelesiz gözlemi: saf Kotlin simülasyon motoru, Compose ile çizilir. Yalnızca gözlem — canlı dünyada isteğe bağlı küçük bir besin sunumu.</string>
     <string name="settings_about_sources">Tür parametreleri yayımlanmış kayıtlara dayanır ve güven işaretiyle belirtilir. Bazıları yakın türlerden çıkarılmış aralıklardır; uygulamadaki tür sayfası bunu söyler. Bilgi notları çevrimdışıdır (2.214 not) ve kaynağını taşır.</string>
     <string name="settings_about_license">Simülasyon ve uygulama kodu: MIT. Karınca bilgileri: GBIF Backbone Taxonomy (CC BY 4.0) ve kaynağı belirtilen tür notları.</string>
     <string name="settings_seed">Dünya tohumu</string>
@@ -219,4 +219,13 @@
     <string name="notif_observer_text">Sen yokken de dünya dönmeye devam ediyor.</string>
     <string name="notif_trivia_title">Karınca dünyasından küçük bir not</string>
     <string name="notif_trivia_source">Kaynak: %1$s</string>
+    <string name="live_feed">Besin bırak</string>
+    <string name="live_feed_hint">Bir besin seç, sonra haritada bir noktaya dokun</string>
+    <string name="live_feed_kind_seeds">Tohum</string>
+    <string name="live_feed_kind_honeydew">Bal özü</string>
+    <string name="live_feed_kind_prey">Av</string>
+    <string name="live_feed_cancel">Vazgeç</string>
+    <string name="live_feed_done">%1$s bırakıldı — koloni onu bulacak</string>
+    <string name="live_sound_on">Cırcır böceği sesi açık</string>
+    <string name="live_sound_off">Cırcır böceği sesi kapalı</string>
 </resources>

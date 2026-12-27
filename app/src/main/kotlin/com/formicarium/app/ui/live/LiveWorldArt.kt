@@ -28,7 +28,7 @@ import kotlin.math.sqrt
 
 private const val TAU_F = (PI * 2).toFloat()
 private const val NEST_BITMAP_SCALE = 4.4f
-private const val ANT_SPRITE_PX = 192f
+private const val ANT_SPRITE_PX = 160f
 
 private fun Color.a(alpha: Float): Int = copy(alpha = alpha.coerceIn(0f, 1f)).toArgb()
 private fun Color.rgb(): Int = toArgb()
@@ -380,12 +380,12 @@ private fun drawChamberGlyph(canvas: AndroidCanvas, chamber: Chamber, s: Float, 
  * kez üretilir; yüzlerce birey aynı görsel dili paylaşır, koloninin rengini taşır.
  */
 @SuppressLint("UseKtx")
-fun renderAntSprite(paletteIndex: Int, role: AntRole): ImageBitmap {
+fun renderAntSprite(paletteIndex: Int, role: AntRole, gaitFrame: Int = 0, gaitFrames: Int = 1): ImageBitmap {
     val palette = livePalette(paletteIndex)
     val bitmap = createBitmap(ANT_SPRITE_PX.toInt(), ANT_SPRITE_PX.toInt(), Bitmap.Config.ARGB_8888)
     val c = AndroidCanvas(bitmap)
     c.translate(ANT_SPRITE_PX / 2f, ANT_SPRITE_PX / 2f)
-    c.scale(3.95f, 3.95f)
+    c.scale(3.29f, 3.29f)
     val roleScale = when (role) {
         AntRole.QUEEN -> 1.22f
         AntRole.SOLDIER -> 1.09f
@@ -422,12 +422,19 @@ fun renderAntSprite(paletteIndex: Int, role: AntRole): ImageBitmap {
         Triple(0.15f to 0.80f, -0.50f to 4.20f, -1.40f to 5.80f),
         Triple(-0.95f to 0.65f, -2.60f to 3.50f, -4.50f to 4.50f),
     )
+    val gaitPhase = if (gaitFrames > 1) (gaitFrame.mod(gaitFrames)).toFloat() / gaitFrames * TAU_F else 0f
+    var legIndex = 0
     for (side in listOf(-1f, 1f)) {
         for ((a, b, d) in legs) {
+            // v1.4: üç ayaklı yürüyüş — aynı tarafın bacakları sırayla kalkıp uzanır.
+            val phase = gaitPhase + legIndex * 2.094f + if (side < 0) 0f else PI.toFloat()
+            val swing = if (gaitFrames > 1) sin(phase) else 0f
+            val lift = if (gaitFrames > 1) max(0f, cos(phase)) else 0f
             val path = AndroidPath()
-            path.moveTo(a.first, a.second * side)
-            path.quadTo(b.first, b.second * side, d.first, d.second * side)
+            path.moveTo(a.first + swing * 0.10f, a.second * side)
+            path.quadTo(b.first + swing * 0.55f, (b.second + lift * 0.20f) * side, d.first + swing * 0.95f, (d.second + lift * 0.35f) * side)
             c.drawPath(path, paint)
+            legIndex++
         }
     }
     // Duyargalar

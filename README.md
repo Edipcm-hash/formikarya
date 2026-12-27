@@ -2,18 +2,18 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, müdahale edemediğiniz ama dikkatle izleyebileceğiniz gerçek zamanlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-1.3.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#mimari)
-[![Tests](https://img.shields.io/badge/tests-94%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
+[![Tests](https://img.shields.io/badge/tests-95%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu v1.3](docs/qa-v1.3.0.md) · [Sürüm notları](docs/release-notes-v1.3.0.md)
+[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu v1.4](docs/qa-v1.4.0.md) · [Sürüm notları](docs/release-notes-v1.4.0.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
-> **Formikarya bir oyun değil.** Besin ekleyemez, koloni kuramaz, savaş başlatamaz, kraliçeyi değiştiremezsiniz. Yalnızca izler, dil seçer, zaman hızını değiştirir, yuva kesitini yakınlaştırır ve **devasa canlı dünyada** altı koloninin kendi kendine kurduğu komşulukları, sınır sürtüşmelerini, ateşkesleri ve tek tek karıncaları gözlemleyebilirsiniz. Dünya siz yokken de işlemeye devam eder.
+> **Formikarya bir gözlem dünyası.** Koloni kuramaz, savaş başlatamaz, kraliçeyi değiştiremezsiniz. İzlersiniz, dil seçer, zaman hızını değiştirir, yuva kesitini yakınlaştırır; v1.4'ten itibaren canlı dünyada **dokunarak küçük bir besin bırakabilirsiniz.** Altı koloninin kendi kendine kurduğu komşuluklar, sınır sürtüşmeleri, ateşkesler ve tek tek karıncalar siz yokken de işlemeye devam eder.
 
 ## Neden Formikarya?
 
@@ -23,6 +23,7 @@
 - **Gerçek yuvalar.** Her koloninin 200×120 ızgarasında kazılmış tüneller, kraliçe/yumurta/larva/pupa odaları, besin deposu ve çöp odası vardır. İşçiler gün geçtikçe yeni hücreler kazar; sıcaklık ve nem hücre hücre değişir.
 - **Devasa canlı dünya (v1.2).** Bahçe'deki “Canlı tam ekran izle” düğmesi tek bir karanlık, yosunlu toprağı açar: **altı koloni, altı tür, altı farklı yuva** yan yana. 1400×2520'lik haritayı iki parmakla yakınlaştırıp uzaklaştırarak, sürükleyerek gezersiniz; alt çubuktaki − / + / sığdır düğmeleri ve altı koloni çipi de vardır. Hasat Yaylası'nın derin tahıl galerileri, Marangoz Koyağı'nın yatay tünelleri, Kızıl Tepe'nin geniş oda halkası, Gece Bahçesi'nin kompakt yelpazesi, Asker Koyağı'nın üç kollu satellit ağı ve Taş Labirenti'nin çapraz ızgarası ayrı ayrı çizilir. Yüzeyde toplayıcılar girişin çevresinde dolanır; yuvanın içinde kraliçe ve izlenen bireyler gerçek odalar arasında yürür. **Bir karıncaya dokunduğunuzda** o anki rolü, görevi, yaşı, enerjisi ve sağlığı gerçek birey bilgisinden bir inceleme kartında gelir. Gündüz/gece geçişi, yıldızlar/ateş böcekleri, gerçek yem yamaları (tohum, bal özü, av, mantar), tür renginde bölge haleleri ve detaylı eklemli karınca sprite'ları vardır. v1.1 kayıtlarındaki eski tek tip yuvalar, koloni istatistikleri silinmeden otomatik olarak yeni mimariye yükseltilir.
 - **Komşuluk ağı ve barış zamanı etkileşimleri (v1.3).** Altı koloni arasında 15 ikili ilişki artık gerçek kurallarla yaşanır: giriş yakınlığı ve tür saldırganlığıyla oluşan devriye sürtünmesi **ilk temas → gerginlik → sınır sürtüşmesi → savaş → ateşkes** evrelerine dönüşür. Sınır sürtüşmeleri birkaç işçi/askerle oynanır, kayıplar gerçek sayımlardan düşer; savaşı kazanan galip, yenilenin deposundan **%6 besin yağmalar**. Savaş yorgunluğu 4–9 günlük ateşkes getirir; ateşkes sırasında sürtüşme olmaz ve gerilim daha hızlı yatışır. Canlı dünyada **“Komşuluk defteri”** her çift için evre, gerilim çubuğu, sürtüşme/savaş sayısı, yağma ve son teması gösterir; bir satıra dokununca sınır iki giriş arasındaki yayda odaklanır. Haritada seçili koloninin gergin/sürtüşmeli komşuları, tüm aktif savaşlar ve ateşkesler renkli, nabız gibi atan yaylarla görünür. Aynı özet koloni detayındaki **“Komşuluk Defteri”** kartında da yer alır; Zaman Çizelgesi yeni “İlk temas”, “Sınır sürtüşmesi” ve “Ateşkes” olaylarını, yağma bilgisini gösterir. Başlangıçta her çift aynı değildir: yakın ve saldırgan komşular gergin başlarken uzak çiftler sakindir.
+- **Daha canlı hareket ve dokunarak besleme (v1.4).** Karıncalar artık dört fazlı yürüyüş döngüsüyle adım atar: üç çift bacak sırayla kalkıp uzanır, hız ritmi zaman zaman yavaşlar. Canlı dünyadaki **“Besin bırak”** düğmesiyle Tohum / Bal özü / Av seçip haritada bir noktaya dokunabilirsiniz; bıraktığınız besin motorun gerçek yem yaması olur ve koloniler onu kendi keşif/toplama kurallarıyla bulur. **Bir yuvanın üzerine basılı tutmak** o yuvanın içine 3× canlı yakın plan açar. Sessiz gecenin **çırcır böceği fonu** canlı ekrana girer (üstteki ♪ düğmesiyle açılıp kapanır). **Minik bilgiler** artık yalnızca ilginç, insan için yazılmış notları gösterir; açıkken 3 dakikada bir yeni nota geçer ve üç dakikalık zincirleme minik not bildirimleri dener. Üçüncü boyutlu yuva motoru, daha fazla koloni/1 km galaksi kümesi ve “4× zekâ” bu sürümün kapsamı dışındadır; yol haritasındadır.
 - **Kesin nüfus, izlenen bireyler.** Nüfus kohort sayımlarıyla kesin tutulur. Kraliçeler her zaman gerçek bireydir; işçi sınıflarından en fazla 48 tanesi yaş, enerji, görev ve konumla “izlenen örnek” olarak gösterilir. Yüz binlerce işçiyi tek tek çizmenin pil maliyeti yoktur, ama gözlem yüzeysel değildir.
 - **Açlık, hastalık, savaş, kraliçe düellosu.** Stres, protein açığı, mantar/akar salgınları, çöp yükü, adaptif asker üretimi, bölge kavgası, yetim kalma ve çöküş gerçek kurallarla modellenir.
 - **Çevrimdışı bilim.** Uygulamanın içinde **2.214 çevrimdışı not** vardır: 14 özenli tür notu + GBIF Backbone Taxonomy'den 1.100 kabul edilmiş karınca türü için 2.200 kayıt. Her not kaynağını taşır; hiçbir ağ isteği yapılmaz.
@@ -43,7 +44,7 @@
 
 ## Kurulum
 
-1. [En son sürüm sayfasından](https://github.com/Edipcm-hash/formikarya/releases/latest) `formikarya-v1.3.0.apk` dosyasını indirin.
+1. [En son sürüm sayfasından](https://github.com/Edipcm-hash/formikarya/releases/latest) `formikarya-v1.4.0.apk` dosyasını indirin.
 2. Android'in bilinmeyen kaynaklardan yüklemeye izin vermesini gerekirse açın; APK'yı kurun.
 3. İlk açılışta bildirim izni istenir. İzin vermezseniz dünya yine çalışır; yalnızca “minik notlar” sessiz kalır.
 4. Uygulamayı kapatabilirsiniz. Geri döndüğünüzde Formikarya geçen zamanı kendi kendine işlemiş olur.
@@ -56,10 +57,10 @@
 .\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest
 BUILD SUCCESSFUL
 
-94 test, 0 başarısız, 0 atlandı (83 JVM + 11 Android instrumentasyon)
+95 test, 0 başarısız, 0 atlandı (84 JVM + 11 Android instrumentasyon)
   JVM
     :core:domain      49 test   — model, tür kataloğu, takvim, fizyoloji, yuva, feromon, hastalık, savaş; altı farklı yuva + komşuluk evreleri ve ateşkes gün hesabı
-    :core:simulation  23 test   — motor, kuluçka, kraliçe ölümü/çöküş, savaş, açlık, 180 gün, offline batch; komşuluk gerilimi, ilk temas, sınır sürtüşmesi, yağma ve ateşkes
+    :core:simulation  24 test   — motor, kuluçka, kraliçe ölümü/çöküş, savaş, açlık, 180 gün, offline batch; komşuluk etkileşimleri + v1.4 dokunarak bırakılan besin
     :core:data         3 test   — ikili kodek (v2 komşuluk alanları), tam tur eşitliği, aynı geleceği üretme, bozuk kayıt reddi
     :app               8 test   — canlı rota planlayıcı (BFS, yüzey/yeraltı rolleri, oda hedefleri) + dünya geometrisi (giriş hizası, yüzey devriyesi, gerçek yuva sınırlarında yürüyüş, rol ölçekleri)
   Android instrumentasyon (emülatör API 36)
@@ -70,7 +71,7 @@ Android lint (app debug + app release + core:data): 0 hata.
   app: 28 uyarı; data: 8 uyarı (yalnızca bağımlılık/çoğul/ikon notu; yeni %d'li metinler için çoğul önerileri dahil)
 ```
 
-Ayrıntılı QA matrisi, bulunan/düzeltilen hatalar ve release APK'sının emülatördeki offline yakalama kanıtı: [v1.3 QA](docs/qa-v1.3.0.md) · [v1.2 QA (geçmiş)](docs/qa-v1.2.0.md) · [v1.1 QA (geçmiş)](docs/qa-v1.1.0.md) · [v1.0 QA (geçmiş)](docs/qa-v1.0.md).
+Ayrıntılı QA matrisi, bulunan/düzeltilen hatalar ve release APK'sının emülatördeki offline yakalama kanıtı: [v1.4 QA](docs/qa-v1.4.0.md) · [v1.3 QA (geçmiş)](docs/qa-v1.3.0.md) · [v1.2 QA (geçmiş)](docs/qa-v1.2.0.md) · [v1.1 QA (geçmiş)](docs/qa-v1.1.0.md) · [v1.0 QA (geçmiş)](docs/qa-v1.0.md).
 
 **Emülatörde doğrulananlar (Android 16, 1080×2340):** debug ve release APK kurulumu; Bahçe, Zaman Çizelgesi, Türler, Ayarlar, koloni detayı ve canlı dünya; altı türün farklı yuvaları, gündüz/şafak/gece, ateş böcekleri, gerçek yem yamaları, iki parmak pinch-zoom, tek parmak sürükleme, − / + / sığdır düğmeleri, koloni çipiyle odaklanma, bir karıncaya dokunup gerçek rol/görev/yaş/enerji/sağlık kartını görme; **v1.3'te Komşuluk Defteri'ni açma, koloni seçme, satırlarda evre/gerilim/son temas/sürtüşme bilgisini görme, satıra dokunup sınır yayına odaklanma; koloni detayında komşuluk kartı; başlangıçtaki gergin/sakin komşu dağılımı; offline zaman ilerledikçe ilk temas ve sınır sürtüşmesi sayaçlarının (ör. `Sürtüşme: 2`) ve evrelerin panelde güncellenmesi**; savaş yağması ve ateşkes ise deterministik simülasyon testlerinde doğrulandı; TR↔EN anında geçiş ve çıkışta sistem çubuklarının dönmesi; Room checkpoint'i; foreground service ve iki bildirim kanalı; örnek not bildirimi; `force-stop` sonrası offline yakalama (tick 591→1286, 34,798 ms duvar saati farkı).
 

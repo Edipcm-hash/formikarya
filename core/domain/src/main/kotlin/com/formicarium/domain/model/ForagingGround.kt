@@ -17,6 +17,17 @@ data class FoodPatch(
 )
 
 /**
+ * v1.4: gözlemcinin canlı dünyada bıraktığı küçük bir besin. Arayıcı iş parçacığından
+ * güvenle kuyruğa girer; motor bir sonraki tick'te bunu gerçek [FoodPatch]'e dönüştürür.
+ */
+data class FoodOffering(
+    val kind: FoodKind,
+    val x: Int,
+    val y: Int,
+    val amountWde: Double,
+)
+
+/**
  * Altı koloninin ortak yem alanı. Besin yamaları paylaşılır; tükenirse diğer koloniler için de biter.
  * [influence] her koloninin bölgede bıraktığı kimyasal/patrol etkisini taşır; günlük olarak
  * çürür ve bölge payı bu haritadan hesaplanır.
@@ -28,12 +39,35 @@ class ForagingGround(
     colonyCount: Int,
 ) {
     val influence: Array<FloatArray> = Array(colonyCount) { FloatArray(width * height) }
-    private val dailyHarvesters: Array<MutableSet<Long>> = Array(patches.size) { mutableSetOf() }
+    private val dailyHarvesters: MutableList<MutableSet<Long>> = MutableList(patches.size) { mutableSetOf() }
+    private val offeredFood: ArrayDeque<FoodOffering> = ArrayDeque()
 
     private fun index(x: Int, y: Int): Int = y * width + x
     fun inBounds(x: Int, y: Int): Boolean = x in 0 until width && y in 0 until height
 
     fun patchById(id: Long): FoodPatch? = patches.firstOrNull { it.id == id }
+
+    /** Arayüzden gelen besin teklifini kuyruğa alır; motor tick'inde tüketilir. */
+    @Synchronized
+    fun offerFood(offering: FoodOffering) {
+        if (offering.amountWde > 0.0) offeredFood.addLast(offering)
+    }
+
+    /** v1.4: motorun her tick başında aldığı bekleyen teklifler. */
+    @Synchronized
+    fun drainOfferedFood(): List<FoodOffering> {
+        if (offeredFood.isEmpty()) return emptyList()
+        val drained = offeredFood.toList()
+        offeredFood.clear()
+        return drained
+    }
+
+    /** Yeni bir yamayı (örn. gözlemcinin bıraktığı besin) güvenli biçimde ekler. */
+    @Synchronized
+    fun addPatch(patch: FoodPatch) {
+        patches.add(patch)
+        dailyHarvesters.add(mutableSetOf())
+    }
 
     fun depositInfluence(colonyIndex: Int, path: List<FieldPoint>, strength: Float) {
         val grid = influence[colonyIndex]

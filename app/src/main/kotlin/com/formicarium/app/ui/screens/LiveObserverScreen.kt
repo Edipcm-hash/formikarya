@@ -1,5 +1,6 @@
 package com.formicarium.app.ui.screens
 
+import android.media.MediaPlayer
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -120,6 +121,9 @@ import com.formicarium.domain.model.Ant
 import com.formicarium.domain.model.AntRole
 import com.formicarium.domain.model.Colony
 import com.formicarium.domain.model.FoodKind
+import com.formicarium.domain.model.FoodOffering
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.delay
 import com.formicarium.domain.model.GridPoint
 import com.formicarium.domain.model.NestGrid
 import com.formicarium.domain.model.Rivalry
@@ -167,6 +171,31 @@ fun LiveObserverScreen(
     var selectedAntId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showRelations by rememberSaveable { mutableStateOf(false) }
     var focusedRelationKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var ambientOn by rememberSaveable { mutableStateOf(true) }
+    var sceneBump by remember { mutableIntStateOf(0) }
+    var feedTrayOpen by rememberSaveable { mutableStateOf(false) }
+    var feedKindName by rememberSaveable { mutableStateOf(FoodKind.SEEDS.name) }
+    var feedNotice by remember { mutableStateOf<String?>(null) }
+    val feedKind = remember(feedKindName) { runCatching { FoodKind.valueOf(feedKindName) }.getOrDefault(FoodKind.SEEDS) }
+    LaunchedEffect(feedNotice) {
+        if (feedNotice != null) {
+            repeat(4) { delay(650); sceneBump++ }
+            delay(600)
+            feedNotice = null
+        }
+    }
+    // v1.4 — sessiz gecenin çırcır böceği fonu; canlı ekrandan çıkınca otomatik susar.
+    DisposableEffect(ambientOn) {
+        val player = if (ambientOn) runCatching { MediaPlayer.create(context, R.raw.cricket_ambience) }.getOrNull() else null
+        player?.let {
+            it.isLooping = true
+            it.setVolume(0.55f, 0.55f)
+            runCatching { it.start() }
+        }
+        onDispose {
+            player?.let { runCatching { it.stop() }; it.release() }
+        }
+    }
     val camera = remember { LiveCameraState() }
 
     BackHandler(enabled = !showRelations, onBack = onExit)
@@ -191,7 +220,7 @@ fun LiveObserverScreen(
     // Ağır taramalar (nest.countAll, tüm bireyler) her frame'de değil, yaklaşık 4 saniyede bir
     // (3600× hızda) yapılır. Böylece 60 FPS animasyon render yükünden etkilenmez.
     val snapshotKey = world.tick / 80
-    val scene = remember(snapshotKey) { buildScene(world) }
+    val scene = remember(snapshotKey, sceneBump) { buildScene(world) }
     val selectedSceneColony = scene.colonies.firstOrNull { it.id == selectedColonyId } ?: scene.colonies.firstOrNull()
     val placements = remember(scene) { scene.colonies.associate { it.id to LiveWorldGeometry.placement(it.index, it.nest) } }
 
@@ -218,9 +247,14 @@ fun LiveObserverScreen(
         value = withContext(Dispatchers.Default) { renderWorldTerrain(world.seed) }
     }
     val spriteKey = scene.colonies.joinToString(",") { "${it.id}:${it.index}" }
-    val sprites = remember(spriteKey) {
-        scene.colonies.associate { colony ->
-            colony.id to AntRole.entries.associateWith { role -> renderAntSprite(colony.index, role) }
+    // v1.4: dört yürüyüş fazı (üç ayaklı adım) arka planda üretilir; çizimde kare döngüsü seçilir.
+    val sprites by produceState<Map<Long, Map<AntRole, List<ImageBitmap>>>>(initialValue = emptyMap(), spriteKey) {
+        value = withContext(Dispatchers.Default) {
+            scene.colonies.associate { colony ->
+                colony.id to AntRole.entries.associateWith { role ->
+                    List(4) { frame -> renderAntSprite(colony.index, role, frame, 4) }
+                }
+            }
         }
     }
     val ambient = remember(world.seed) { buildAmbient(world.seed) }
@@ -269,31 +303,73 @@ fun LiveObserverScreen(
     val labelPadVPx = with(density) { 7.dp.toPx() }
     val tapSlopPx = with(density) { 18.dp.toPx() }
     val topSafePx = with(density) { 135.dp.toPx() }
-    val bottomSafePx = with(density) { (if (selectedAntId != null) 298.dp else 198.dp).toPx() }
+    val bottomSafePx = with(density) { (if (selectedAntId != null) 298.dp else if (feedTrayOpen || feedNotice != null) 255.dp else 198.dp).toPx() }
 
     // Kullanıcı herhangi bir yere dokunduğunda en yakın görsel karıncayı bul: bilgi gerçek bireyden.
     val onTap: (Offset) -> Unit = { tap ->
-        val found = pickAnt(
-            scene, routesByColony, placements, camera, animationTime,
-            tap, edgePadPx, labelGapPx, labelCornerPx, labelDotPx, labelPadHPx, labelPadVPx,
-            labelLayouts, tapSlopPx, topSafePx, bottomSafePx,
-        )
-        when (found) {
-            is TapHit.Ant -> {
-                selectedAntId = found.antId
-                selectedColonyId = found.colonyId
+        if (feedTrayOpen) {
+            // v1.4 — gözlemci besin bırakma kipinde: dokunulan dünya noktası saha hücresine çevrilir.
+            val s = camera.scale()
+            val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
+            val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
+            val ground = world.ground
+            val fx = (((wx - 130f) / (LiveWorldGeometry.WORLD_WIDTH - 260f)) * ground.width - 0.5f).roundToInt().coerceIn(0, ground.width - 1)
+            val fy = (((wy - 250f) / (LiveWorldGeometry.WORLD_HEIGHT - 500f)) * ground.height - 0.5f).roundToInt().coerceIn(0, ground.height - 1)
+            val kind = feedKind
+            world.ground.offerFood(FoodOffering(kind = kind, x = fx, y = fy, amountWde = if (kind == FoodKind.PREY) 170.0 else 220.0))
+            val label = context.getString(
+                when (kind) {
+                    FoodKind.HONEYDEW -> R.string.live_feed_kind_honeydew
+                    FoodKind.PREY -> R.string.live_feed_kind_prey
+                    else -> R.string.live_feed_kind_seeds
+                },
+            )
+            feedNotice = context.getString(R.string.live_feed_done, label)
+            feedTrayOpen = false
+            selectedAntId = null
+            sceneBump++
+        } else {
+            val found = pickAnt(
+                scene, routesByColony, placements, camera, animationTime,
+                tap, edgePadPx, labelGapPx, labelCornerPx, labelDotPx, labelPadHPx, labelPadVPx,
+                labelLayouts, tapSlopPx, topSafePx, bottomSafePx,
+            )
+            when (found) {
+                is TapHit.Ant -> {
+                    selectedAntId = found.antId
+                    selectedColonyId = found.colonyId
+                }
+                is TapHit.ColonyLabel -> {
+                    selectedAntId = null
+                    selectedColonyId = found.colonyId
+                    val colonyIndex = scene.colonies.firstOrNull { it.id == found.colonyId }?.index ?: 0
+                    camera.focus(LiveWorldGeometry.siteX[colonyIndex], LiveWorldGeometry.siteY[colonyIndex] + 70f, LiveWorldGeometry.FOCUS_ZOOM)
+                }
+                TapHit.Empty -> selectedAntId = null
+                null -> Unit
             }
-            is TapHit.ColonyLabel -> {
-                selectedAntId = null
-                selectedColonyId = found.colonyId
-                val colonyIndex = scene.colonies.firstOrNull { it.id == found.colonyId }?.index ?: 0
-                camera.focus(LiveWorldGeometry.siteX[colonyIndex], LiveWorldGeometry.siteY[colonyIndex] + 70f, LiveWorldGeometry.FOCUS_ZOOM)
-            }
-            TapHit.Empty -> selectedAntId = null
-            null -> Unit
         }
     }
     val currentOnTap by rememberUpdatedState(onTap)
+    // v1.4 — bir yuvanın üzerine basılı tut: o yuvanın içine canlı yakınlaş.
+    val onLongPress: (Offset) -> Unit = { tap ->
+        val s = camera.scale()
+        val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
+        val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
+        val nearest = scene.colonies.minByOrNull { c ->
+            val cx = LiveWorldGeometry.siteX[c.index]
+            val cy = LiveWorldGeometry.siteY[c.index] + 70f
+            (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy)
+        }
+        if (nearest != null) {
+            selectedColonyId = nearest.id
+            selectedAntId = null
+            feedTrayOpen = false
+            focusedRelationKey = null
+            camera.focus(LiveWorldGeometry.siteX[nearest.index], LiveWorldGeometry.siteY[nearest.index] + 80f, 3.0f)
+        }
+    }
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
 
     Box(modifier.fillMaxSize().background(SoilDeep).testTag("screen_live")) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -314,7 +390,7 @@ fun LiveObserverScreen(
                         }
                     }
                     .pointerInput(camera) {
-                        detectTapGestures(onTap = { currentOnTap(it) })
+                        detectTapGestures(onTap = { currentOnTap(it) }, onLongPress = { currentOnLongPress(it) })
                     },
             ) {
                 // Dünya dışındaki koyu saha zemini
@@ -435,6 +511,22 @@ fun LiveObserverScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = PaperLight.copy(alpha = 0.86f),
                 )
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    onClick = { ambientOn = !ambientOn },
+                    shape = CircleShape,
+                    color = Color(0x66000000),
+                    modifier = Modifier
+                        .testTag("live_sound_toggle")
+                        .semantics { contentDescription = context.getString(if (ambientOn) R.string.live_sound_on else R.string.live_sound_off) },
+                ) {
+                    Text(
+                        text = if (ambientOn) "♪" else "—",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (ambientOn) Amber else PaperLight.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(3.dp))
             Text(
@@ -493,29 +585,98 @@ fun LiveObserverScreen(
             selectedSceneColony?.let { current ->
                 val palette = livePalette(current.index)
                 val hotCount = scene.relations.count { it.involves(current.id) && it.phase != RivalryPhase.PEACE }
-                Surface(
-                    onClick = { showRelations = true },
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xCC0B1511),
-                    contentColor = PaperLight,
-                    border = BorderStroke(1.dp, palette.glow.copy(alpha = 0.52f)),
-                    modifier = Modifier.testTag("live_relations_button"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        onClick = { showRelations = true },
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xCC0B1511),
+                        contentColor = PaperLight,
+                        border = BorderStroke(1.dp, palette.glow.copy(alpha = 0.52f)),
+                        modifier = Modifier.testTag("live_relations_button"),
                     ) {
-                        Box(
-                            Modifier.size(6.dp).clip(CircleShape)
-                                .background(if (hotCount > 0) palette.glow else PaperLight.copy(alpha = 0.35f)),
-                        )
-                        Spacer(Modifier.width(7.dp))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(6.dp).clip(CircleShape)
+                                    .background(if (hotCount > 0) palette.glow else PaperLight.copy(alpha = 0.35f)),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                text = text(R.string.live_relations) + if (hotCount > 0) " · $hotCount" else "",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = PaperLight,
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = { feedTrayOpen = !feedTrayOpen; selectedAntId = null },
+                        shape = RoundedCornerShape(50),
+                        color = if (feedTrayOpen) Color(0xFFE3AC56) else Color(0xCC0B1511),
+                        contentColor = if (feedTrayOpen) Color(0xFF182016) else PaperLight,
+                        border = BorderStroke(1.dp, if (feedTrayOpen) Color(0xFFE3AC56) else PaperLight.copy(alpha = 0.3f)),
+                        modifier = Modifier.testTag("live_feed_button"),
+                    ) {
                         Text(
-                            text = text(R.string.live_relations) + if (hotCount > 0) " · $hotCount" else "",
+                            text = text(R.string.live_feed),
                             style = MaterialTheme.typography.labelMedium,
-                            color = PaperLight,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            if (feedTrayOpen) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xE60B1511),
+                    contentColor = PaperLight,
+                    border = BorderStroke(1.dp, PaperLight.copy(alpha = 0.2f)),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(
+                            text = text(R.string.live_feed_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PaperLight.copy(alpha = 0.82f),
+                            modifier = Modifier.testTag("live_feed_hint"),
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            listOf(FoodKind.SEEDS, FoodKind.HONEYDEW, FoodKind.PREY).forEach { kind ->
+                                val chosen = feedKind == kind
+                                val kindRes = when (kind) {
+                                    FoodKind.HONEYDEW -> R.string.live_feed_kind_honeydew
+                                    FoodKind.PREY -> R.string.live_feed_kind_prey
+                                    else -> R.string.live_feed_kind_seeds
+                                }
+                                Surface(
+                                    onClick = { feedKindName = kind.name },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (chosen) Color(0xFFE9BE70) else Color(0x33222E26),
+                                    contentColor = if (chosen) Color(0xFF182016) else PaperLight,
+                                    modifier = Modifier.testTag("live_feed_kind_${kind.name}"),
+                                ) {
+                                    Text(text = text(kindRes), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp))
+                                }
+                            }
+                            Surface(
+                                onClick = { feedTrayOpen = false },
+                                shape = RoundedCornerShape(50),
+                                color = Color(0x331A2A20),
+                                contentColor = PaperLight.copy(alpha = 0.8f),
+                                modifier = Modifier.testTag("live_feed_cancel"),
+                            ) {
+                                Text(text = text(R.string.live_feed_cancel), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            feedNotice?.let { note ->
+                Surface(shape = RoundedCornerShape(50), color = Color(0xE60B1511), contentColor = PaperLight, border = BorderStroke(1.dp, Color(0xFFE9BE70))) {
+                    Text(text = note, style = MaterialTheme.typography.labelMedium, color = Color(0xFFF8E3B9), modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp).testTag("live_feed_notice"))
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -704,7 +865,7 @@ private data class SceneColony(
     val brood: Int,
 )
 
-private data class SceneFood(val worldX: Float, val worldY: Float, val kind: FoodKind, val fullness: Float)
+private data class SceneFood(val worldX: Float, val worldY: Float, val kind: FoodKind, val fullness: Float, val offered: Boolean = false)
 
 /** İki koloni arasındaki ilişkinin sahnedeki özeti; tüm alanlar gerçek Rivalry kayıtlarından okunur. */
 private data class SceneRelation(
@@ -757,6 +918,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
             worldY = 250f + (patch.position.y + 0.5f) / ground.height * (LiveWorldGeometry.WORLD_HEIGHT - 500f),
             kind = patch.kind,
             fullness = (patch.amountWde / patch.capacityWde.coerceAtLeast(0.0001)).toFloat().coerceIn(0.12f, 1f),
+            offered = patch.regenerationPerDay <= 0.0,
         )
     }
     val relations = ArrayList<SceneRelation>()
@@ -845,7 +1007,7 @@ private fun DrawScope.drawWorld(
     placements: Map<Long, NestPlacement>,
     routesByColony: Map<Long, List<LiveAntRoute>>,
     nestLayers: Map<Long, ImageBitmap>,
-    sprites: Map<Long, Map<AntRole, ImageBitmap>>,
+    sprites: Map<Long, Map<AntRole, List<ImageBitmap>>>,
     ambient: Ambient,
     animationTime: Float,
     nightFactor: Float,
@@ -971,7 +1133,8 @@ private fun DrawScope.drawWorld(
             // Ekran dışındaki bireyleri çizme: dünya koordinatından ekran koordinatına kaba kırpma
             if (sample.worldX < -120f || sample.worldX > LiveWorldGeometry.WORLD_WIDTH + 120f) continue
             if (sample.worldY < -120f || sample.worldY > LiveWorldGeometry.WORLD_HEIGHT + 120f) continue
-            val sprite = set[route.role] ?: continue
+            val frames = set[route.role] ?: continue
+            val sprite = frames[(sample.walkPhase * 2.2f).toInt().mod(frames.size)]
             val selected = route.id == selectedAntId
             if (selected) {
                 val pulse = 0.5f + 0.5f * sin(animationTime * 4f)
@@ -1140,6 +1303,14 @@ private fun DrawScope.drawFood(food: SceneFood, time: Float) {
     val y = food.worldY
     val full = food.fullness
     val radius = (4.6f + 3.4f * full) * (0.9f + 0.08f * sin(time * 0.7f + food.worldX))
+    if (food.offered) {
+        // Gözlemcinin bıraktığı besin: sıcak bir işaret halkası ve nabız gibi parlayan toz.
+        val pulse = 0.5f + 0.5f * sin(time * 2.4f + food.worldX * 0.1f)
+        drawCircle(Color(0xFFFFE8AD).copy(alpha = 0.08f + 0.05f * pulse), radius = radius * 4.8f, center = Offset(x, y))
+        drawCircle(Color(0xFFFFEDC2).copy(alpha = 0.42f + 0.28f * pulse), radius = radius * 3.1f, center = Offset(x, y), style = Stroke(width = 1.0f))
+        drawLine(Color(0xFFFFF5D9).copy(alpha = 0.72f), Offset(x - radius * 4.0f, y), Offset(x - radius * 3.0f, y), strokeWidth = 0.9f)
+        drawLine(Color(0xFFFFF5D9).copy(alpha = 0.72f), Offset(x + radius * 3.0f, y), Offset(x + radius * 4.0f, y), strokeWidth = 0.9f)
+    }
     when (food.kind) {
         FoodKind.SEEDS -> {
             val c = Color(0xFFF3CB67)

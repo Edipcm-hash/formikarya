@@ -2,18 +2,18 @@
 
 **A world that runs on its own.** A real-time colony simulation of six real ant species that you cannot interfere with — only observe, closely.
 
-[![Version](https://img.shields.io/badge/version-1.3.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#install)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-B56243?style=flat-square&labelColor=1C231A)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-E3AC56?style=flat-square&labelColor=1C231A)](#architecture)
-[![Tests](https://img.shields.io/badge/tests-94%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
+[![Tests](https://img.shields.io/badge/tests-95%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report v1.3 (Turkish)](docs/qa-v1.3.0.md) · [Release notes](docs/release-notes-v1.3.0.md)
+[Türkçe README](README.md) · [All screenshots](docs/screenshots) · [Architecture](docs/architecture.md) · [Species parameters](docs/species-parameters.md) · [QA report v1.4 (Turkish)](docs/qa-v1.4.0.md) · [Release notes](docs/release-notes-v1.4.0.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
-> **Formikarya is not a game.** You cannot add food, found a colony, start a war or replace a queen. You can only watch, choose a language, change the speed of time, zoom into the nest cutaway, and **observe six colonies, the neighbourhoods they build for themselves, border scuffles, truces and individual ants in a vast living world**. The world keeps running while you are away.
+> **Formikarya is an observation world.** You cannot found a colony, start a war or replace a queen. You watch, choose a language, change the speed of time, zoom into the nest cutaway and — since v1.4 — may **leave a small food offering in the living world by tapping**. The neighbourhoods, border scuffles, truces and individual ants keep going while you are away.
 
 ## Why Formikarya?
 
@@ -23,6 +23,7 @@
 - **Real nests.** Every colony owns a 200×120 grid of excavated tunnels, queen/brood chambers, a food store and a midden. Workers dig new cells day by day; temperature and humidity vary cell by cell.
 - **A vast living world (v1.2).** “Watch live in full screen” on the Garden opens one dark, mossy soil map: **six colonies, six species, six different nests** side by side. Pinch to zoom in and out of the 1400×2520 world and drag to explore; the − / + / fit controls and six colony chips below do the same with one finger. Harvest Terrace's deep granary galleries, Carpenter Hollow's horizontal tunnels, Red Mound's broad chamber ring, Midnight Garden's compact fan, Soldier Hollow's three-armed satellite network and Pavement Labyrinth's cross-linked grid are each drawn separately. Foragers patrol around the entrance; inside, the queen and traced individuals walk between real chambers. **Tap an ant** to see its real role, task, age, energy and health in an inspection card. Simulated day/night, stars and fireflies, real food patches (seeds, honeydew, prey, fungus), species-coloured territory halos and detailed jointed ant sprites complete the scene. Old v1.1 worlds have their single-plan nests upgraded automatically while colony statistics are kept.
 - **Neighbourhood network and peacetime interactions (v1.3).** Fifteen pair relations now live by real rules: patrol friction from entrance proximity and species aggression grows into **first contact → tension → border scuffle → war → truce**. Border scuffles are fought by a few workers/soldiers with real casualties; a war winner plunders **6% of the loser's food**. War weariness brings a 4–9 day truce; scuffles stop and tension cools faster. The live world's **Neighbour book** shows each pair's phase, tension bar, scuffle/battle counts, plunder and last contact; tap a row to focus that border. The map draws the selected colony's tense/scuffling neighbours, all active wars and truces as coloured, pulsing arcs. The same summary appears as a **Neighbour book** card in colony detail; the Timeline shows new “First contact”, “Border scuffle” and “Truce” events plus plunder details. Initial pressure differs per pair: close, aggressive neighbours start tense while distant pairs start calm.
+- **Livelier movement and tap-to-feed (v1.4).** Ants now walk through a four-phase gait: each of their three leg pairs lifts and reaches in turn while their pace gently rises and falls. The living world's **Drop food** button lets you choose Seeds / Honeydew / Prey and tap a point on the map; the offering becomes a real engine food patch that colonies discover and harvest by their own rules. **Long-pressing a nest** opens a 3× live close-up inside it. A quiet **cricket ambience** plays in the living world (toggle with ♪ at the top). **Small notes** now show only curated, genuinely interesting facts; the open card advances every three minutes, and a chained three-minute trivia notification is attempted. A true 3D nest engine, more colonies / a 1 km galaxy cluster, and “4× intelligence” are out of v1.4's scope and on the roadmap.
 - **Exact population, traced individuals.** Population is kept precisely as cohort counts. Every queen is a real individual; up to 48 workers are shown as a “traced sample” with age, energy, task and position. This avoids simulating a hundred thousand moving sprites, without making the observation shallow.
 - **Hunger, disease, warfare, a queen duel.** Stress, protein debt, fungal/mite outbreaks, waste load, adaptive soldier production, territorial fights, orphaning and colony collapse are modelled by explicit rules.
 - **Offline science.** **2,214 offline notes** ship inside the app: 14 curated species notes + 2,200 GBIF Backbone records for 1,100 accepted ant species. Every fact carries its source. No network request is ever made.
@@ -43,7 +44,7 @@
 
 ## Install
 
-1. Download `formikarya-v1.3.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
+1. Download `formikarya-v1.4.0.apk` from the [latest release](https://github.com/Edipcm-hash/formikarya/releases/latest).
 2. Allow installation from this source if Android asks; install the APK.
 3. On first launch Android asks for notification permission. If you decline, the world still runs; only the small notes stay quiet.
 4. You may close the app. On your return Formikarya has already caught up with the elapsed time.
@@ -56,10 +57,10 @@
 .\gradlew.bat test :core:data:testDebugUnitTest :app:testDebugUnitTest
 BUILD SUCCESSFUL
 
-94 tests, 0 failed, 0 skipped (83 JVM + 11 Android instrumentation)
+95 tests, 0 failed, 0 skipped (84 JVM + 11 Android instrumentation)
   JVM
     :core:domain      49 tests — model, species catalog, calendar, physiology, nests, pheromones, disease, combat; six nests + rivalry phases and truce-day calculation
-    :core:simulation  23 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch; neighbourhood tension, first contact, border scuffles, plunder and truce
+    :core:simulation  24 tests — engine, brood flow, queen death/collapse, war, starvation, 180-day run, offline batch; neighbourhood interactions + v1.4 offered food
     :core:data         3 tests — binary codec (v2 neighbourhood fields), exact round-trip, same-future restoration, corrupt input rejected
     :app               8 tests — live route planner (BFS, surface/underground roles, chamber targets) + world geometry (entrance alignment, surface patrol, movement inside real nest bounds, role scales)
   Android instrumentation (API 36 emulator)
@@ -70,7 +71,7 @@ Android lint (app debug + app release + core:data): 0 errors.
   app: 28 warnings; data: 8 warnings (dependency/plural/icon notes only; includes plural suggestions for new %d strings)
 ```
 
-Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [v1.3 QA](docs/qa-v1.3.0.md) · [v1.2 QA (archive)](docs/qa-v1.2.0.md) · [v1.1 QA (archive)](docs/qa-v1.1.0.md) · [v1.0 QA (archive)](docs/qa-v1.0.md) (Turkish).
+Full QA matrix, bugs found/fixed, and offline catch-up evidence from the release APK: [v1.4 QA](docs/qa-v1.4.0.md) · [v1.3 QA (archive)](docs/qa-v1.3.0.md) · [v1.2 QA (archive)](docs/qa-v1.2.0.md) · [v1.1 QA (archive)](docs/qa-v1.1.0.md) · [v1.0 QA (archive)](docs/qa-v1.0.md) (Turkish).
 
 **Verified on an emulator (Android 16, 1080×2340):** debug and release APK install; Garden, Timeline, Species, Settings, colony detail and the living world; six different nests, day/dawn/night, fireflies, real food patches, two-finger pinch zoom, one-finger drag, − / + / fit buttons, focusing a colony chip, tapping an ant for its real role/task/age/energy/health card; **in v1.3 opening the Neighbour book, switching colonies inside it, reading phase/tension/last-contact/scuffle rows, tapping a row to focus its border arc; the colony-detail Neighbour book card; varied tense/calm starting neighbourhoods; and after elapsed offline time first-contact and border-scuffle counts (e.g. `Scuffles: 2`) and phase changes updating in the panel**; war plunder and truce were verified by deterministic simulation tests; instant TR↔EN switching and restoring system bars on exit; Room checkpoint written (tick, seed, CRC); foreground service and both notification channels; sample trivia notification; offline catch-up after `force-stop` (tick 591→1286, 34,798 ms wall-clock delta).
 

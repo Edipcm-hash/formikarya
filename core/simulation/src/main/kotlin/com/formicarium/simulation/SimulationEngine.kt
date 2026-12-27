@@ -11,6 +11,9 @@ import com.formicarium.domain.model.DietType
 import com.formicarium.domain.model.EventImportance
 import com.formicarium.domain.model.EventType
 import com.formicarium.domain.model.FoodKind
+import com.formicarium.domain.model.FoodOffering
+import com.formicarium.domain.model.FoodPatch
+import com.formicarium.domain.model.FieldPoint
 import com.formicarium.domain.model.Rivalry
 import com.formicarium.domain.model.Season
 import com.formicarium.domain.model.SimulationTiming
@@ -57,6 +60,7 @@ class SimulationEngine {
     fun step(state: SimulationState): SimulationState {
         val world = state.world
         val rng = SplitMix64(state.rngState)
+        applyOfferedFood(world)
         world.tick += 1
         val calendar = CalendarRules.at(world.tick)
         val newDay = calendar.dayIndex != world.lastDayIndex
@@ -74,6 +78,31 @@ class SimulationEngine {
         }
         if (newDay) dailyWorld(world, calendar, rng)
         return SimulationState(world, rng.state, state.carrySimSeconds)
+    }
+
+    /**
+     * v1.4 — gözlemcinin canlı dünyada dokunarak bıraktığı besinleri gerçek yamalara çevirir.
+     * Teklife güvenle kuyruktan alınır; miktar sınırlıdır, yenilenmesi yoktur. Toplayıcılar
+     * diğer yamalarda olduğu gibi bunu da gerçek `forageTick` seçimiyle bulur.
+     */
+    private fun applyOfferedFood(world: WorldState) {
+        val ground = world.ground
+        for (offering in ground.drainOfferedFood()) {
+            val amount = offering.amountWde.coerceIn(1.0, 5000.0)
+            ground.addPatch(
+                FoodPatch(
+                    id = world.newId(),
+                    kind = offering.kind,
+                    position = FieldPoint(
+                        offering.x.coerceIn(0, ground.width - 1),
+                        offering.y.coerceIn(0, ground.height - 1),
+                    ),
+                    amountWde = amount,
+                    capacityWde = amount,
+                    regenerationPerDay = 0.0,
+                ),
+            )
+        }
     }
 
     // ---------------------------------------------------------------------
