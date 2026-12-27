@@ -98,6 +98,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -114,6 +117,7 @@ import com.formicarium.app.ui.theme.Ink
 import com.formicarium.app.ui.theme.PaperLight
 import com.formicarium.app.ui.theme.SoilDeep
 import com.formicarium.app.ui.live.LiveAntAnimator
+import com.formicarium.app.ui.live.AmbientSoundscape
 import com.formicarium.app.ui.live.CinematicDirector
 import com.formicarium.app.ui.live.CinematicShot
 import com.formicarium.app.ui.live.LiveAntRoute
@@ -204,17 +208,20 @@ fun LiveObserverScreen(
             feedNotice = null
         }
     }
-    // v1.4 — sessiz gecenin çırcır böceği fonu; canlı ekrandan çıkınca otomatik susar.
-    DisposableEffect(ambientOn) {
-        val player = if (ambientOn) runCatching { MediaPlayer.create(context, R.raw.cricket_ambience) }.getOrNull() else null
-        player?.let {
-            it.isLooping = true
-            it.setVolume(0.55f, 0.55f)
-            runCatching { it.start() }
+    // v2.0 — katmanlı gece/gündüz sesi; ekran yaşam döngüsüne bağlı, çıkınca tamamen bırakılır.
+    val soundscape = remember(context) { AmbientSoundscape(context) }
+    DisposableEffect(soundscape) { onDispose { soundscape.release() } }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> soundscape.pause()
+                Lifecycle.Event.ON_START -> soundscape.resume()
+                else -> Unit
+            }
         }
-        onDispose {
-            player?.let { runCatching { it.stop() }; it.release() }
-        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val camera = remember { LiveCameraState() }
 
@@ -347,6 +354,12 @@ fun LiveObserverScreen(
     val hour = calendar.hour + calendar.minute / 60f
     val nightFactor = nightAmount(hour)
     val hourText = "%02d:%02d".format(calendar.hour, calendar.minute)
+    LaunchedEffect(ambientOn, world.environment.weather, hour, nightFactor, camera.zoom) {
+        soundscape.update(
+            enabled = ambientOn, weather = world.environment.weather,
+            hour = hour, zoom = camera.zoom, nightFactor = nightFactor,
+        )
+    }
 
     val selectedAntInfo: InspectedAnt? = remember(selectedAntId, world.tick) {
         val id = selectedAntId ?: return@remember null
