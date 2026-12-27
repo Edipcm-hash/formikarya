@@ -42,7 +42,10 @@ class SimulationRepository(
                 // Bozuk kayıt sessizce yarım uygulanmaz; yeni dünyaya dönülür ve durum açıkça işaretlenir.
             }
         }
-        val state = WorldInitializer.create(seed = clock() xor 0x464F524D49434152L)
+                val state = WorldInitializer.create(
+                    seed = clock() xor 0x464F524D49434152L,
+                    config = com.formicarium.domain.model.WorldConfig(coloniesPerSpecies = 4),
+                )
         checkpoint(state, savedAtEpochMs = clock())
         return Loaded(state, clock(), wasNew = true, saveRecoveredFromCorruption = snapshot != null)
     }

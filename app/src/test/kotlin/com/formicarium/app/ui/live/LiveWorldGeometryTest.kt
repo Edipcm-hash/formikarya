@@ -18,16 +18,15 @@ class LiveWorldGeometryTest {
 
     @Test
     fun `every colony entrance lands exactly on its world site`() {
-        for (index in SpeciesId.entries.indices) {
-            val grid = nest(SpeciesId.entries[index])
+        for (index in LiveWorldGeometry.siteX.indices) {
+            val grid = nest(SpeciesId.entries[index % SpeciesId.entries.size])
             val placement = LiveWorldGeometry.placement(index, grid)
             assertEquals(LiveWorldGeometry.siteX[index], placement.worldX(grid.width * 0.5f + 0.5f), 0.001f)
             assertEquals(LiveWorldGeometry.siteY[index], placement.worldY(8.5f), 0.001f)
             assertTrue(placement.originX < LiveWorldGeometry.siteX[index])
             assertTrue(placement.originY < LiveWorldGeometry.siteY[index])
         }
-        assertTrue(LiveWorldGeometry.siteX.toSet().size == 6)
-        assertTrue(LiveWorldGeometry.siteY.toSet().size == 6)
+        assertEquals(24, LiveWorldGeometry.siteX.indices.map { LiveWorldGeometry.siteX[it] to LiveWorldGeometry.siteY[it] }.toSet().size)
     }
 
     @Test

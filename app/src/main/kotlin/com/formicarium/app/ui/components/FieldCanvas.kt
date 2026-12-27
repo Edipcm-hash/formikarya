@@ -72,6 +72,7 @@ fun FieldCanvas(world: WorldState, modifier: Modifier = Modifier) {
             val cellW = size.width / ground.width
             val cellH = size.height / ground.height
             // Feromon izleri: her koloni kendi renginde küçük noktalar bırakır.
+            val manyColonies = world.colonies.size > 8
             world.colonies.forEachIndexed { index, colony ->
                 val trail = colony.pheromones.trail
                 val points = ArrayList<Offset>()
@@ -94,8 +95,8 @@ fun FieldCanvas(world: WorldState, modifier: Modifier = Modifier) {
             world.colonies.forEachIndexed { index, colony ->
                 val list = colony.entrance
                 val center = Offset((list.x + 0.5f) * cellW, (list.y + 0.5f) * cellH)
-                val radius = (cellW * (4f + colony.territoryShare.toFloat() * 18f)).coerceAtLeast(cellW * 3f)
-                drawCircle(color = speciesAccent(index).copy(alpha = 0.12f), radius = radius, center = center)
+                val radius = (cellW * (if (manyColonies) 2.4f + colony.territoryShare.toFloat() * 8f else 4f + colony.territoryShare.toFloat() * 18f)).coerceAtLeast(cellW * 2f)
+                drawCircle(color = speciesAccent(index).copy(alpha = if (manyColonies) 0.06f else 0.12f), radius = radius, center = center)
                 drawCircle(color = speciesAccent(index).copy(alpha = 0.9f), radius = (cellW * 1.1f).coerceAtLeast(2.4f), center = center)
                 drawCircle(color = Color(0xFFF8F1E2).copy(alpha = 0.78f), radius = (cellW * 0.42f).coerceAtLeast(1.3f), center = center)
             }

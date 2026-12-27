@@ -251,7 +251,7 @@ fun LiveObserverScreen(
     val snapshotKey = world.tick / 80
     val scene = remember(snapshotKey, sceneBump) { buildScene(world) }
     val selectedSceneColony = scene.colonies.firstOrNull { it.id == selectedColonyId } ?: scene.colonies.firstOrNull()
-    val placements = remember(scene) { scene.colonies.associate { it.id to LiveWorldGeometry.placement(it.index, it.nest) } }
+    val placements = remember(scene) { scene.colonies.associate { it.id to LiveWorldGeometry.placement(it.siteIndex, it.nest) } }
 
     // v2.0 — yönetmen: son sim gününün en önemli yeni olaylarına yumuşak kamera çekimleri.
     LaunchedEffect(cinematicMode.value, world.tick / 80) {
@@ -263,8 +263,7 @@ fun LiveObserverScreen(
             ?: return@LaunchedEffect
         cinematicLastEventId.value = shot.eventId
         cinematicShotId.value = shot.eventId
-        val colony = world.colony(shot.colonyId) ?: return@LaunchedEffect
-        val index = SpeciesId.entries.indexOf(colony.profile.id).coerceAtLeast(0).coerceAtMost(5)
+        val index = scene.colonies.firstOrNull { it.id == shot.colonyId }?.siteIndex ?: return@LaunchedEffect
         cinematicTarget.value = CinematicTarget(
             LiveWorldGeometry.siteX[index],
             LiveWorldGeometry.siteY[index] + 70f,
@@ -325,10 +324,15 @@ fun LiveObserverScreen(
     // v1.4: dört yürüyüş fazı (üç ayaklı adım) arka planda üretilir; çizimde kare döngüsü seçilir.
     val sprites by produceState<Map<Long, Map<AntRole, List<ImageBitmap>>>>(initialValue = emptyMap(), spriteKey) {
         value = withContext(Dispatchers.Default) {
-            scene.colonies.associate { colony ->
-                colony.id to AntRole.entries.associateWith { role ->
-                    List(4) { frame -> renderAntSprite(colony.index, role, frame, 4) }
+            // 24 kolonide aynı türün görselleri paylaşılır; 4 kopyalı sprite seti üretilmez.
+            val atlasBySpecies = (0 until SpeciesId.entries.size).associateWith { speciesIndex ->
+                AntRole.entries.associateWith { role ->
+                    List(4) { frame -> renderAntSprite(speciesIndex, role, frame, 4) }
                 }
+            }
+            scene.colonies.associate { colony ->
+                colony.id to atlasBySpecies[colony.index.coerceIn(0, SpeciesId.entries.size - 1)]
+                    .let { it ?: emptyMap() }
             }
         }
     }
@@ -349,7 +353,7 @@ fun LiveObserverScreen(
         for (colony in world.colonies) {
             val ant = colony.ants.firstOrNull { it.id == id } ?: continue
             val index = SpeciesId.entries.indexOf(colony.profile.id)
-            return@remember InspectedAnt(colony, ant, if (index >= 0) index else 0)
+            return@remember InspectedAnt(colony, ant, if (index >= 0) index else 0, world.colonies.indexOf(colony).coerceAtLeast(0))
         }
         null
     }
@@ -432,8 +436,8 @@ fun LiveObserverScreen(
                     cameraLockAntId.value = null
                     selectedAntId = null
                     selectedColonyId = found.colonyId
-                    val colonyIndex = scene.colonies.firstOrNull { it.id == found.colonyId }?.index ?: 0
-                    camera.focus(LiveWorldGeometry.siteX[colonyIndex], LiveWorldGeometry.siteY[colonyIndex] + 70f, LiveWorldGeometry.FOCUS_ZOOM)
+                    val siteIndex = scene.colonies.firstOrNull { it.id == found.colonyId }?.siteIndex ?: 0
+                    camera.focus(LiveWorldGeometry.siteX[siteIndex], LiveWorldGeometry.siteY[siteIndex] + 70f, LiveWorldGeometry.FOCUS_ZOOM)
                 }
                 TapHit.Empty -> selectedAntId = null
                 null -> Unit
@@ -452,8 +456,8 @@ fun LiveObserverScreen(
         val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
         val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
         val nearest = scene.colonies.minByOrNull { c ->
-            val cx = LiveWorldGeometry.siteX[c.index]
-            val cy = LiveWorldGeometry.siteY[c.index] + 70f
+            val cx = LiveWorldGeometry.siteX[c.siteIndex]
+            val cy = LiveWorldGeometry.siteY[c.siteIndex] + 70f
             (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy)
         }
         if (nearest != null) {
@@ -461,7 +465,7 @@ fun LiveObserverScreen(
             selectedAntId = null
             feedTrayOpen = false
             focusedRelationKey = null
-            camera.focus(LiveWorldGeometry.siteX[nearest.index], LiveWorldGeometry.siteY[nearest.index] + 80f, 3.0f)
+            camera.focus(LiveWorldGeometry.siteX[nearest.siteIndex], LiveWorldGeometry.siteY[nearest.siteIndex] + 80f, 3.0f)
         }
         }
     }
@@ -602,11 +606,12 @@ fun LiveObserverScreen(
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Amber.copy(alpha = 0.45f + 0.55f * pulse)))
                 Spacer(Modifier.width(7.dp))
                 Text(
-                    text = text(R.string.live_title).uppercase(),
+                    text = text(R.string.live_title).uppercase().substringBefore(' '),
                     style = MaterialTheme.typography.labelSmall,
                     color = Amber,
                     letterSpacing = 1.7.sp,
                     modifier = Modifier.weight(1f),
+                    maxLines = 1,
                 )
                 Text(
                     text = "$hourText  ·  ${formatNumber(world.environment.airTemperatureC, language, 1)}°C",
@@ -858,7 +863,7 @@ fun LiveObserverScreen(
                     tag = "live_zoom_in", enabled = camera.zoom < LiveWorldGeometry.MAX_ZOOM - 0.001f,
                 ) {
                     if (camera.zoom <= 1.001f && selectedSceneColony != null) {
-                        val index = selectedSceneColony.index
+                        val index = selectedSceneColony.siteIndex
                         camera.focus(
                             LiveWorldGeometry.siteX[index],
                             LiveWorldGeometry.siteY[index] + 70f,
@@ -887,8 +892,8 @@ fun LiveObserverScreen(
                             selectedColonyId = item.id
                             selectedAntId = null
                             camera.focus(
-                                LiveWorldGeometry.siteX[item.index],
-                                LiveWorldGeometry.siteY[item.index] + 70f,
+                                LiveWorldGeometry.siteX[item.siteIndex],
+                                LiveWorldGeometry.siteY[item.siteIndex] + 70f,
                                 LiveWorldGeometry.FOCUS_ZOOM,
                             )
                         },
@@ -905,7 +910,8 @@ fun LiveObserverScreen(
                             Box(Modifier.size(7.dp).clip(CircleShape).background(if (selected) Ink else palette.glow))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = SpeciesCatalog.require(SpeciesId.entries[item.index]).binomial.substringBefore(' '),
+                                text = if (scene.colonies.size > 8) siteNameText(item.siteIndex, context)
+                                else SpeciesCatalog.require(SpeciesId.entries[item.index]).binomial.substringBefore(' '),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                             )
@@ -980,8 +986,8 @@ fun LiveObserverScreen(
                     focusedRelationKey = relation.key
                     selectedAntId = null
                     showRelations = false
-                    val midX = (LiveWorldGeometry.siteX[relation.aIndex] + LiveWorldGeometry.siteX[relation.bIndex]) * 0.5f
-                    val midY = (LiveWorldGeometry.siteY[relation.aIndex] + LiveWorldGeometry.siteY[relation.bIndex]) * 0.5f + 30f
+                    val midX = (LiveWorldGeometry.siteX[relation.aSiteIndex] + LiveWorldGeometry.siteX[relation.bSiteIndex]) * 0.5f
+                    val midY = (LiveWorldGeometry.siteY[relation.aSiteIndex] + LiveWorldGeometry.siteY[relation.bSiteIndex]) * 0.5f + 30f
                     camera.focus(midX, midY, 1.65f)
                 },
                 onClose = { showRelations = false },
@@ -1057,7 +1063,10 @@ private class LiveCameraState {
 
 private data class SceneColony(
     val id: Long,
+    /** Tür/palet indeksi (0..5); birden çok koloni aynı paleti paylaşır. */
     val index: Int,
+    /** Saha yerleşim indeksi (0..23); kamera, etiket ve yuvalar buradan konumlanır. */
+    val siteIndex: Int,
     val nest: NestGrid,
     val seeds: List<LiveAntSeedSource>,
     val nestCount: Int,
@@ -1076,6 +1085,8 @@ private data class SceneRelation(
     val bId: Long,
     val aIndex: Int,
     val bIndex: Int,
+    val aSiteIndex: Int,
+    val bSiteIndex: Int,
     val phase: RivalryPhase,
     val hostility: Float,
     val battles: Int,
@@ -1087,6 +1098,7 @@ private data class SceneRelation(
     fun involves(colonyId: Long): Boolean = aId == colonyId || bId == colonyId
     fun otherId(colonyId: Long): Long = if (colonyId == aId) bId else aId
     fun otherIndex(colonyId: Long): Int = if (colonyId == aId) bIndex else aIndex
+    fun otherSiteIndex(colonyId: Long): Int = if (colonyId == aId) bSiteIndex else aSiteIndex
 
     fun sortRank(): Int = when (phase) {
         RivalryPhase.WAR -> 0
@@ -1163,7 +1175,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
     val colonies = world.colonies.mapIndexed { i, colony ->
         val index = SpeciesId.entries.indexOf(colony.profile.id).let { if (it >= 0) it else i }
         SceneColony(
-            id = colony.id, index = index, nest = colony.nest,
+            id = colony.id, index = index, siteIndex = i, nest = colony.nest,
             seeds = colony.ants.map { LiveAntSeedSource(it.id, it.role, it.task, it.position, it.fieldPosition) },
             nestCount = colony.nest.countAll(), adults = colony.counts.adults, brood = colony.broodCount,
             trail = colony.pheromones.trail.copyOf(), alarm = colony.pheromones.alarm.copyOf(),
@@ -1194,6 +1206,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
             relations += SceneRelation(
                 key = "${ca.id}:${cb.id}",
                 aId = ca.id, bId = cb.id, aIndex = ca.index, bIndex = cb.index,
+                aSiteIndex = ca.siteIndex, bSiteIndex = cb.siteIndex,
                 phase = ra.phaseAt(now),
                 hostility = ra.hostility.toFloat().coerceIn(0f, 1f),
                 battles = ra.battles,
@@ -1208,7 +1221,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
     return SceneSnapshot(colonies, foods, relations, routeKey, ground.width, ground.height)
 }
 
-private data class InspectedAnt(val colony: Colony, val ant: Ant, val speciesIndex: Int)
+private data class InspectedAnt(val colony: Colony, val ant: Ant, val speciesIndex: Int, val siteIndex: Int = 0)
 
 private data class Ambient(val motes: List<Mote>, val fireflies: List<Firefly>)
 private data class CinematicTarget(val x: Float, val y: Float, val zoom: Float)
@@ -1289,9 +1302,9 @@ private fun DrawScope.drawWorld(
     // 1) Bölge halesi: tür renginde, organik kıyılı, hafif nabız gibi soluyan alanlar
     for (colony in scene.colonies.sortedBy { if (it.id == selectedColonyId) 1 else 0 }) {
         val palette = livePalette(colony.index)
-        val cx = LiveWorldGeometry.siteX[colony.index]
-        val cy = LiveWorldGeometry.siteY[colony.index] + 34f
-        val radius = LiveWorldGeometry.territoryRadius[colony.index]
+        val cx = LiveWorldGeometry.siteX[colony.siteIndex]
+        val cy = LiveWorldGeometry.siteY[colony.siteIndex] + 34f
+        val radius = LiveWorldGeometry.territoryRadius[colony.siteIndex]
         val focused = colony.id == selectedColonyId
         val path = territoryPath(cx, cy, radius, colony.index * 2.31f + 0.5f)
         drawPath(
@@ -1327,11 +1340,11 @@ private fun DrawScope.drawWorld(
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(livePalette(colony.index).glow.copy(alpha = 0.06f), Color.Transparent),
-                center = Offset(LiveWorldGeometry.siteX[colony.index], LiveWorldGeometry.siteY[colony.index] + 70f),
+        center = Offset(LiveWorldGeometry.siteX[colony.siteIndex], LiveWorldGeometry.siteY[colony.siteIndex] + 70f),
                 radius = 150f,
             ),
             radius = 150f,
-            center = Offset(LiveWorldGeometry.siteX[colony.index], LiveWorldGeometry.siteY[colony.index] + 70f),
+        center = Offset(LiveWorldGeometry.siteX[colony.siteIndex], LiveWorldGeometry.siteY[colony.siteIndex] + 70f),
         )
         drawImage(
             image = layer,
@@ -1357,8 +1370,8 @@ private fun DrawScope.drawWorld(
         drawRect(color = Color(0xFF030A17).copy(alpha = 0.36f * nightFactor), topLeft = Offset.Zero, size = Size(LiveWorldGeometry.WORLD_WIDTH, LiveWorldGeometry.WORLD_HEIGHT))
         for (colony in scene.colonies) {
             val palette = livePalette(colony.index)
-            val cx = LiveWorldGeometry.siteX[colony.index]
-            val cy = LiveWorldGeometry.siteY[colony.index] + 80f
+        val cx = LiveWorldGeometry.siteX[colony.siteIndex]
+        val cy = LiveWorldGeometry.siteY[colony.siteIndex] + 80f
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(palette.glow.copy(alpha = 0.10f * nightFactor), Color.Transparent),
@@ -1380,8 +1393,8 @@ private fun DrawScope.drawWorld(
     // 5) Giriş ağzı halkaları; her yuvanın nefes alan kapısı
     for (colony in scene.colonies) {
         val palette = livePalette(colony.index)
-        val cx = LiveWorldGeometry.siteX[colony.index]
-        val cy = LiveWorldGeometry.siteY[colony.index]
+        val cx = LiveWorldGeometry.siteX[colony.siteIndex]
+        val cy = LiveWorldGeometry.siteY[colony.siteIndex]
         val pulse = (animationTime * 0.42f + colony.index * 0.17f) % 1f
         drawCircle(
             color = palette.glow.copy(alpha = (1f - pulse) * 0.30f),
@@ -1395,6 +1408,8 @@ private fun DrawScope.drawWorld(
 
     // 6) Karıncalar: yüzeyde gezen toplayıcılar, yuvanın içindeki kraliçe ve örnek bireyler
     for (colony in scene.colonies) {
+        // Render LOD: 24 kolonili sahnede tam birey animasyonu yalnız seçili yuvada çizilir.
+        if (scene.colonies.size > 8 && colony.id != selectedColonyId) continue
         val placement = placements[colony.id] ?: continue
         val routes = routesByColony[colony.id] ?: continue
         val set = sprites[colony.id] ?: continue
@@ -1476,17 +1491,17 @@ private fun DrawScope.drawRelationLines(
             RivalryPhase.TRUCE -> Color(0xFF9FE8C4)
             RivalryPhase.PEACE -> Color.Transparent
         }
-        val x1 = LiveWorldGeometry.siteX[rel.aIndex]
-        val y1 = LiveWorldGeometry.siteY[rel.aIndex] - 6f
-        val x2 = LiveWorldGeometry.siteX[rel.bIndex]
-        val y2 = LiveWorldGeometry.siteY[rel.bIndex] - 6f
+        val x1 = LiveWorldGeometry.siteX[rel.aSiteIndex]
+        val y1 = LiveWorldGeometry.siteY[rel.aSiteIndex] - 6f
+        val x2 = LiveWorldGeometry.siteX[rel.bSiteIndex]
+        val y2 = LiveWorldGeometry.siteY[rel.bSiteIndex] - 6f
         val dx = x2 - x1
         val dy = y2 - y1
         val length = hypot(dx, dy)
         if (length < 1f) continue
         val nx = -dy / length
         val ny = dx / length
-        val sign = if (rel.aIndex < rel.bIndex) 1f else -1f
+        val sign = if (rel.aSiteIndex < rel.bSiteIndex) 1f else -1f
         val focused = rel.key == focusedRelationKey
         val bow = when (rel.phase) {
             RivalryPhase.WAR -> 46f
@@ -1537,7 +1552,7 @@ private fun DrawScope.drawRelationLines(
         // Yayın orta noktası (ikinci derece Bézier, t = 0.5)
         val midX = (x1 + x2) * 0.25f + controlX * 0.5f
         val midY = (y1 + y2) * 0.25f + controlY * 0.5f
-        val pulse = 0.5f + 0.5f * sin(time * 3.2f + rel.aIndex * 1.3f + rel.bIndex)
+        val pulse = 0.5f + 0.5f * sin(time * 3.2f + rel.aSiteIndex * 1.3f + rel.bSiteIndex)
         when (rel.phase) {
             RivalryPhase.WAR, RivalryPhase.SKIRMISH -> {
                 val markerRadius = if (rel.phase == RivalryPhase.WAR) 10f + 3f * pulse else 6.5f + 1.5f * pulse
@@ -1654,7 +1669,7 @@ private fun buildLabelLayouts(
     val adultsWord = context.getString(R.string.live_label_adults).lowercase(Locale.getDefault())
     val broodWord = context.getString(R.string.live_label_brood).lowercase(Locale.getDefault())
     return scene.colonies.map { colony ->
-        val site = context.getString(siteNameRes(colony.index))
+        val site = siteNameText(colony.siteIndex, context)
         val title = textMeasurer.measure(AnnotatedString(site), style = titleStyle, maxLines = 1)
         val sub = "${formatNumber(colony.adults, language)} $adultsWord · ${formatNumber(colony.brood, language)} $broodWord"
         val subtitle = textMeasurer.measure(AnnotatedString(sub), style = metaStyle, maxLines = 1)
@@ -1668,7 +1683,15 @@ private fun buildLabelLayouts(
     }
 }
 
-private fun siteNameRes(index: Int): Int = when (index) {
+private fun siteNameText(siteIndex: Int, context: Context): String {
+    val base = context.getString(siteNameRes(siteIndex % 6))
+    val copy = siteIndex / 6
+    if (copy <= 0) return base
+    val suffix = listOf("II", "III", "IV", "V", "VI", "VII", "VIII").getOrElse(copy - 1) { (copy + 1).toString() }
+    return "$base $suffix"
+}
+
+private fun siteNameRes(index: Int): Int = when (index % 6) {
     0 -> R.string.live_site_messor
     1 -> R.string.live_site_camponotus
     2 -> R.string.live_site_formica
@@ -1694,7 +1717,10 @@ private fun DrawScope.drawColonyLabels(
     topSafe: Float,
     bottomSafe: Float,
 ) {
+    val denseWorld = scene.colonies.size > 8
     for (colony in scene.colonies) {
+        // 24 kolonili sahnede etiket çorbası olmaması için yalnız seçili yuva etiketi çizilir.
+        if (denseWorld && colony.id != selectedColonyId) continue
         val placement = placements[colony.id] ?: continue
         val layout = layouts.firstOrNull { it.colonyId == colony.id } ?: continue
         val anchorX = camera.worldToScreenX(placement.siteX)
@@ -1769,7 +1795,7 @@ private fun InspectorCard(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${info.colony.profile.binomial} · ${text(siteNameRes(info.speciesIndex))}",
+                    text = "${info.colony.profile.binomial} · ${siteNameText(info.siteIndex, LocalContext.current)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
                     color = palette.glow.copy(alpha = 0.95f),
                 )
@@ -1877,7 +1903,7 @@ private fun RelationsPanel(
                             color = if (isSelected) palette.glow else Color(0x33000000),
                             contentColor = if (isSelected) Ink else PaperLight.copy(alpha = 0.82f),
                             border = if (isSelected) null else BorderStroke(1.dp, Color(0x30FFFFFF)),
-                            modifier = Modifier.testTag("live_relations_chip_${item.index}"),
+                            modifier = Modifier.testTag("live_relations_chip_${item.siteIndex}"),
                         ) {
                             Text(
                                 text = SpeciesCatalog.require(SpeciesId.entries[item.index]).binomial.substringBefore(' '),
@@ -1938,9 +1964,10 @@ private fun RelationRow(
     onClick: () -> Unit,
 ) {
     val otherIndex = relation.otherIndex(selectedColonyId)
+    val otherSiteIndex = relation.otherSiteIndex(selectedColonyId)
     val otherPalette = livePalette(otherIndex)
     val color = relationPhaseColor(relation.phase)
-    val site = context.getString(siteNameRes(otherIndex))
+    val site = siteNameText(otherSiteIndex, context)
     val binomial = SpeciesCatalog.require(SpeciesId.entries[otherIndex]).binomial
     val phaseLabel = context.getString(relationPhaseLabelRes(relation.phase))
     val infoParts = ArrayList<String>()

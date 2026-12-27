@@ -72,7 +72,11 @@ object WorldInitializer {
         val patches = createPatches(config, entrances, rng, ::newId)
         val colonies = mutableListOf<Colony>()
 
-        for ((index, speciesId) in SpeciesCatalog.all.map { it.id }.withIndex()) {
+        val speciesIds = SpeciesCatalog.all.map { it.id }
+        val perSpecies = config.coloniesPerSpecies.coerceIn(1, 8)
+        val colonySlots = speciesIds.size * perSpecies
+        for (index in 0 until colonySlots) {
+            val speciesId = speciesIds[index % speciesIds.size]
             val profile = SpeciesCatalog.require(speciesId)
             val starter = starters.getValue(speciesId)
             val traits = sampleTraits(profile, rng)
@@ -204,10 +208,24 @@ object WorldInitializer {
     private fun allocateEntrances(config: WorldConfig): List<FieldPoint> {
         val w = config.fieldWidth
         val h = config.fieldHeight
-        val fractions = listOf(
-            0.10 to 0.20, 0.90 to 0.20, 0.10 to 0.80,
-            0.90 to 0.80, 0.50 to 0.08, 0.50 to 0.92,
-        )
+        val total = SpeciesCatalog.all.size * config.coloniesPerSpecies.coerceIn(1, 8)
+        val fractions = if (total == 6) {
+            listOf(
+                0.10 to 0.20, 0.90 to 0.20, 0.10 to 0.80,
+                0.90 to 0.80, 0.50 to 0.08, 0.50 to 0.92,
+            )
+        } else {
+            // v2.0: 24 kolonili saha — 4 sütun × 6 satır, birbirine yakın “mahalle” kümeleri.
+            val cols = 4
+            val rows = (total + cols - 1) / cols
+            (0 until total).map { slot ->
+                val col = slot % cols
+                val row = slot / cols
+                val fx = 0.13 + col * 0.247
+                val fy = 0.14 + row * (0.72 / (rows - 1).coerceAtLeast(1))
+                fx to fy
+            }
+        }
         return fractions.map { (fx, fy) ->
             FieldPoint(
                 (fx * (w - 1)).roundToInt().coerceIn(2, w - 3),

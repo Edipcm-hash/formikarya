@@ -18,10 +18,28 @@ object LiveWorldGeometry {
     const val MAX_ZOOM = 5.5f
     const val FOCUS_ZOOM = 2.35f
 
-    /** Altı sitenin dünya koordinatları (kalıcı değil; her sahnede tür sırasına göre aynıdır). */
-    val siteX = floatArrayOf(322f, 1012f, 296f, 1038f, 328f, 1000f)
-    val siteY = floatArrayOf(700f, 790f, 1255f, 1335f, 1930f, 2036f)
-    val territoryRadius = floatArrayOf(306f, 322f, 336f, 276f, 284f, 316f)
+    /**
+     * v2.0: 1 km² sahanın 24 yuva noktası (4 sütun × 6 satır). Site sırası koloni listesinin
+     * sırasıdır; tür/palet indeksi ayrı taşınır. Görsel noktalar saha girişlerinden türetilmiş
+     * düzenlenmiş bir yerleşimdir, simülasyon koordinatı değildir.
+     */
+    val siteX = floatArrayOf(
+        190f, 530f, 870f, 1210f,
+        190f, 530f, 870f, 1210f,
+        190f, 530f, 870f, 1210f,
+        190f, 530f, 870f, 1210f,
+        190f, 530f, 870f, 1210f,
+        190f, 530f, 870f, 1210f,
+    )
+    val siteY = floatArrayOf(
+        560f, 560f, 560f, 560f,
+        900f, 900f, 900f, 900f,
+        1240f, 1240f, 1240f, 1240f,
+        1580f, 1580f, 1580f, 1580f,
+        1920f, 1920f, 1920f, 1920f,
+        2190f, 2190f, 2190f, 2190f,
+    )
+    val territoryRadius = FloatArray(24) { 142f }
 
     fun placement(index: Int, nest: NestGrid): NestPlacement {
         val i = index.coerceIn(0, siteX.size - 1)

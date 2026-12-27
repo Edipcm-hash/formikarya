@@ -120,6 +120,7 @@ object SimulationStateCodec {
         out.writeInt(c.fieldWidth); out.writeInt(c.fieldHeight)
         out.writeInt(c.focalAntsPerColony); out.writeInt(c.eventLogCapacity)
         out.writeInt(c.historyCapacity); out.writeInt(c.worldWidthCells); out.writeInt(c.worldHeightCells)
+        out.writeInt(c.coloniesPerSpecies)
     }
 
     private fun writeEnvironment(out: DataOutputStream, e: EnvironmentState) {
@@ -290,7 +291,7 @@ object SimulationStateCodec {
         val nextId = input.readLong()
         val lastDay = input.readLong()
         val lastYear = input.readInt()
-        val config = readConfig(input)
+        val config = readConfig(input, version)
         val env = readEnvironment(input, version)
         val ground = readGround(input, version)
         val colonyCount = input.readInt()
@@ -324,11 +325,12 @@ object SimulationStateCodec {
         return SimulationState(world, rngState, carry)
     }
 
-    private fun readConfig(i: DataInputStream) = WorldConfig(
+    private fun readConfig(i: DataInputStream, version: Int) = WorldConfig(
         nestWidth = i.readInt(), nestHeight = i.readInt(),
         fieldWidth = i.readInt(), fieldHeight = i.readInt(),
         focalAntsPerColony = i.readInt(), eventLogCapacity = i.readInt(),
         historyCapacity = i.readInt(), worldWidthCells = i.readInt(), worldHeightCells = i.readInt(),
+        coloniesPerSpecies = if (version >= 3) i.readInt().coerceAtLeast(1) else 1,
     )
 
     private fun readEnvironment(i: DataInputStream, version: Int): EnvironmentState {

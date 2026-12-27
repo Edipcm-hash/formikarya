@@ -11,6 +11,8 @@ data class WorldConfig(
     val historyCapacity: Int = 400,
     val worldWidthCells: Int = 200,
     val worldHeightCells: Int = 120,
+    /** v2.0: tür başına koloni sayısı. Varsayılan 1 eski altı kolonili dünyaları/testleri korur. */
+    val coloniesPerSpecies: Int = 1,
 )
 
 /**

@@ -194,4 +194,18 @@ class V20EcosystemTest {
         val b = engine.advance(fresh(2027L), 10_000)
         assertEquals(SimulationFingerprint.digest(a), SimulationFingerprint.digest(b))
     }
+
+    @Test
+    fun `four colonies per species yields twenty four connected colonies and advances`() {
+        val config = com.formicarium.domain.model.WorldConfig(coloniesPerSpecies = 4)
+        val state = WorldInitializer.create(31337L, config)
+        assertEquals(24, state.world.colonies.size)
+        assertEquals(4, state.world.colonies.count { it.profile.id == SpeciesId.FORMICA_RUFA })
+        assertTrue(state.world.colonies.all { it.rivals.size == 23 })
+        val advanced = engine.advance(state, day)
+        assertEquals(24, advanced.world.colonies.size)
+        assertTrue(advanced.world.colonies.any { it.alive })
+        val second = engine.advance(WorldInitializer.create(31337L, config), day)
+        assertEquals(SimulationFingerprint.digest(advanced), SimulationFingerprint.digest(second))
+    }
 }
