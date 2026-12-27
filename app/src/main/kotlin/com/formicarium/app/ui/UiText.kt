@@ -163,10 +163,17 @@ fun confidenceLabel(level: com.formicarium.domain.model.DataConfidence, language
     AppLanguage.EN -> when (level) { com.formicarium.domain.model.DataConfidence.HIGH -> "High"; com.formicarium.domain.model.DataConfidence.MEDIUM -> "Medium"; com.formicarium.domain.model.DataConfidence.LOW -> "Low" }
 }
 
-fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, world: WorldState): Pair<String, String> {
-    fun colonyName(id: Long?): String = id?.let { world.colony(it) }
-        ?.let { if (language == AppLanguage.TR) it.profile.commonNameTr else it.profile.commonNameEn }
-        ?: res.getString(R.string.timeline_someone)
+fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, world: WorldState): Pair<String, String> =
+    eventPresentation(res, language, event) { id ->
+        id?.let { world.colony(it) }?.let { if (language == AppLanguage.TR) it.profile.commonNameTr else it.profile.commonNameEn }
+    }
+
+/**
+ * v2.0: değişmez WorldFrame ekranları için koloni adını yalnız sağlanan çözümleyiciden alan
+ * saf olay sunumu. Mutable WorldState'e erişmez.
+ */
+fun eventPresentation(res: Resources, language: AppLanguage, event: SimEvent, nameOf: (Long?) -> String?): Pair<String, String> {
+    fun colonyName(id: Long?): String = id?.let(nameOf) ?: res.getString(R.string.timeline_someone)
     fun longArg(key: String, fallback: Long = -1L) = event.data[key]?.toLongOrNull() ?: fallback
     fun intArg(key: String) = event.data[key]?.toIntOrNull() ?: 0
     val name = colonyName(event.colonyId)

@@ -35,7 +35,7 @@ import com.formicarium.app.content.TriviaRepository
 import com.formicarium.app.i18n.AppLanguage
 import com.formicarium.app.ui.LocalAppLanguage
 import com.formicarium.app.ui.text
-import com.formicarium.domain.model.WorldState
+import com.formicarium.snapshot.WorldFrame
 
 enum class JournalTab(val labelRes: Int, val tag: String) {
     FLOW(R.string.journal_tab_flow, "journal_tab_flow"),
@@ -48,7 +48,7 @@ enum class JournalTab(val labelRes: Int, val tag: String) {
  */
 @Composable
 fun JournalScreen(
-    world: WorldState,
+    frame: WorldFrame,
     triviaRepository: TriviaRepository,
     modifier: Modifier = Modifier,
 ) {
@@ -81,7 +81,7 @@ fun JournalScreen(
             }
         }
         when (tab) {
-            JournalTab.FLOW -> TimelineScreen(world, Modifier.weight(1f), applyTopInset = false)
+            JournalTab.FLOW -> TimelineScreen(frame, Modifier.weight(1f), applyTopInset = false)
             JournalTab.NOTES -> NotesJournal(triviaRepository, Modifier.weight(1f))
         }
     }

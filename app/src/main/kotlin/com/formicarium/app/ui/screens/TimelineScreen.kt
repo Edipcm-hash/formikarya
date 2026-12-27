@@ -53,8 +53,9 @@ import com.formicarium.domain.model.EventImportance
 import com.formicarium.domain.model.EventCategory
 import com.formicarium.domain.model.category
 import com.formicarium.domain.model.SimEvent
-import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.rules.CalendarRules
+import com.formicarium.domain.species.SpeciesCatalog
+import com.formicarium.snapshot.WorldFrame
 
 /** v2.0 — zaman çizelgesinin anlamlı filtre kümeleri. Kategori EventType'tan türetilir. */
 enum class TimelineFilter(val labelRes: Int, val categories: Set<EventCategory>?) {
@@ -70,14 +71,17 @@ enum class TimelineFilter(val labelRes: Int, val categories: Set<EventCategory>?
 }
 
 @Composable
-fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier, applyTopInset: Boolean = true) {
+fun TimelineScreen(frame: WorldFrame, modifier: Modifier = Modifier, applyTopInset: Boolean = true) {
     val language = LocalAppLanguage.current
     var filter by rememberSaveable { mutableStateOf(TimelineFilter.ALL) }
     val listState = rememberLazyListState()
     LaunchedEffect(filter) { listState.scrollToItem(0) }
-    val events = remember(world.tick, world.events.size, filter) {
+    val events = remember(frame.tick, frame.events.size, filter) {
         val wanted = filter.categories
-        world.events.asReversed().filter { e -> wanted == null || e.type.category in wanted }
+        // Değişmez EventFrame -> saf SimEvent dönüşümü; ekranın mutable WorldState'e erişimi yok.
+        frame.events.asReversed()
+            .filter { e -> wanted == null || e.type.category in wanted }
+            .map { e -> SimEvent(e.id, e.tick, e.type, e.importance, e.colonyId, e.otherColonyId, e.data) }
     }
     LazyColumn(
         state = listState,
@@ -93,7 +97,7 @@ fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier, applyTopIns
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = text(R.string.timeline_count, world.events.size),
+                text = text(R.string.timeline_count, frame.events.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -125,17 +129,24 @@ fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier, applyTopIns
             }
         }
         items(events, key = { it.id }) { event ->
-            TimelineEventCard(event = event, world = world)
+            TimelineEventCard(event = event, frame = frame)
         }
     }
 }
 
 @Composable
-private fun TimelineEventCard(event: SimEvent, world: WorldState) {
+private fun TimelineEventCard(event: SimEvent, frame: WorldFrame) {
     val language = LocalAppLanguage.current
     val context = LocalContext.current
-    val (title, desc) = remember(event.id, language, world.tick) {
-        eventPresentation(context.resources, language, event, world)
+    val speciesById = remember(frame.colonies) {
+        frame.colonies.associate { it.id to SpeciesCatalog.require(it.species) }
+    }
+    val (title, desc) = remember(event.id, language, frame.tick) {
+        eventPresentation(context.resources, language, event) { id ->
+            id?.let { speciesById[it] }?.let {
+                if (language == com.formicarium.app.i18n.AppLanguage.TR) it.commonNameTr else it.commonNameEn
+            }
+        }
     }
     val accent = when (event.importance) {
         EventImportance.INFO -> MaterialTheme.colorScheme.primary

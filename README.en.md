@@ -2,10 +2,10 @@
 
 **A world that runs on its own.** A living colony simulation of six real ant species that you can watch but cannot control.
 
-[![Version](https://img.shields.io/badge/version-2.0.10-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.11-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 
-[Türkçe README](README.md) · [Release notes 2.0.10](docs/release-notes-v2.0.10.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
+[Türkçe README](README.md) · [Release notes 2.0.11](docs/release-notes-v2.0.11.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
@@ -24,7 +24,7 @@
 
 ## Install
 
-Download `formikarya-v2.0.10.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
+Download `formikarya-v2.0.11.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
 
 ## Tests
 
@@ -43,7 +43,7 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 
 - Nest Lens is a Compose perspective 3D diorama, not a Filament polygonal mesh.
 - LOD is mostly at render level; the engine simulates all 24 colonies in detail.
-- WorldFrame migration covers Atlas and Settings; other screens still read the mutable world. The design system now lives in a separate `:designsystem` module (theme + tokens); a dedicated tablet/landscape navigation component is still missing.
+- WorldFrame migration covers Atlas, the Journal (timeline + notes) and Settings; Field, the live world, colony detail and Lens still read the mutable world. The design system now lives in a separate `:designsystem` module (theme + tokens); a dedicated tablet/landscape navigation component is still missing.
 - The interesting-note pool grew to 122 sourced notes in 2.0.1 (it was 32 in the 2.0.0 APK).
 - Macrobenchmark is now included: emulator cold-start **first frame** median is 1,120 ms, which is not the full world-load time. A 20-second emulator run with a software GPU averaged ~41.2 FPS at p50 44 ms, still missing the 60 FPS target. Details: [Macrobenchmark](docs/macrobenchmark-v2.0.6.md), [performance measurement (Turkish)](docs/performance-v2.0.5.md). The world took 30–40 s to become ready on the emulator; that duration is not measured.
 - Upgrading a v1.4 save to 24 colonies is covered by a real v1.4.0 codec-v2 snapshot fixture test.
@@ -51,11 +51,11 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 
 ## APK
 
-`artifacts/formikarya-v2.0.10.apk` · 14,142,633 bytes
+`artifacts/formikarya-v2.0.11.apk` · 14,159,017 bytes
 
-SHA-256: `76ff26df5b75447aaff3067183820bc2ed27c0aa26cb5d4ed5b93f9fc928e040`
+SHA-256: `6a802dc22c84095519afe52b7833fb12e0760e24fb0363c2c16616dbd52d615e`
 
-Package `com.formicarium.app` · versionName `2.0.10` · versionCode `16` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
+Package `com.formicarium.app` · versionName `2.0.11` · versionCode `17` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
 
 ## License
 

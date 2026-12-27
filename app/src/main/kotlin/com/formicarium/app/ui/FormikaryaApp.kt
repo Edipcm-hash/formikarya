@@ -163,7 +163,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                     frame = frame ?: WorldFrame.EMPTY, triviaRepository = container.triviaRepository,
                                     onColony = { selectedColonyId = it }, modifier = Modifier.fillMaxSize(),
                                 )
-                                MainTab.JOURNAL -> JournalScreen(world, container.triviaRepository, Modifier.fillMaxSize())
+                                MainTab.JOURNAL -> JournalScreen(frame ?: WorldFrame.EMPTY, container.triviaRepository, Modifier.fillMaxSize())
                                 MainTab.SETTINGS -> SettingsScreen(
                                     prefs = prefs, frame = frame ?: WorldFrame.EMPTY,
                                     onLanguage = viewModel::setLanguage,
