@@ -16,13 +16,24 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,15 +50,37 @@ import com.formicarium.app.ui.importanceLabel
 import com.formicarium.app.ui.monthName
 import com.formicarium.app.ui.text
 import com.formicarium.domain.model.EventImportance
+import com.formicarium.domain.model.EventCategory
+import com.formicarium.domain.model.category
 import com.formicarium.domain.model.SimEvent
 import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.rules.CalendarRules
 
+/** v2.0 — zaman çizelgesinin anlamlı filtre kümeleri. Kategori EventType'tan türetilir. */
+enum class TimelineFilter(val labelRes: Int, val categories: Set<EventCategory>?) {
+    ALL(R.string.timeline_filter_all, null),
+    WEATHER(R.string.timeline_filter_weather, setOf(EventCategory.WEATHER)),
+    DIAPAUSE(R.string.timeline_filter_diapause, setOf(EventCategory.DIAPAUSE)),
+    NUPTIAL(R.string.timeline_filter_nuptial, setOf(EventCategory.NUPTIAL_FLIGHT)),
+    WAR(R.string.timeline_filter_war, setOf(EventCategory.WAR)),
+    TRUCE(R.string.timeline_filter_truce, setOf(EventCategory.TRUCE)),
+    QUEEN(R.string.timeline_filter_queen, setOf(EventCategory.QUEEN, EventCategory.SUCCESSION)),
+    FOOD(R.string.timeline_filter_food, setOf(EventCategory.FOOD)),
+    NEIGHBOUR(R.string.timeline_filter_neighbours, setOf(EventCategory.BORDER, EventCategory.APHID)),
+}
+
 @Composable
 fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier) {
     val language = LocalAppLanguage.current
-    val events = remember(world.tick, world.events.size) { world.events.reversed() }
+    var filter by rememberSaveable { mutableStateOf(TimelineFilter.ALL) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(filter) { listState.scrollToItem(0) }
+    val events = remember(world.tick, world.events.size, filter) {
+        val wanted = filter.categories
+        world.events.asReversed().filter { e -> wanted == null || e.type.category in wanted }
+    }
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_timeline"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -64,12 +97,26 @@ fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                TimelineFilter.entries.forEach { candidate ->
+                    FilterChip(
+                        selected = filter == candidate,
+                        onClick = { filter = candidate },
+                        label = { Text(text(candidate.labelRes), style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("timeline_filter_${candidate.name.lowercase()}"),
+                    )
+                }
+            }
         }
         if (events.isEmpty()) {
             item {
                 Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
                     Text(
-                        text = text(R.string.timeline_empty),
+                        text = text(if (filter == TimelineFilter.ALL) R.string.timeline_empty else R.string.timeline_filter_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp),

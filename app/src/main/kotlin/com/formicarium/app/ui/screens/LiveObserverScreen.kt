@@ -1,5 +1,6 @@
 package com.formicarium.app.ui.screens
 
+import android.graphics.Bitmap
 import android.media.MediaPlayer
 import android.app.Activity
 import android.content.Context
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +69,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -112,6 +116,7 @@ import com.formicarium.app.ui.live.LiveAntRoute
 import com.formicarium.app.ui.live.LiveAntSeedSource
 import com.formicarium.app.ui.live.LiveRoutePlanner
 import com.formicarium.app.ui.live.LiveWorldGeometry
+import com.formicarium.app.ui.live.SampledAntWorld
 import com.formicarium.app.ui.live.NestPlacement
 import com.formicarium.app.ui.live.livePalette
 import com.formicarium.app.ui.live.renderAntSprite
@@ -170,9 +175,13 @@ fun LiveObserverScreen(
     val textMeasurer = rememberTextMeasurer()
     var selectedColonyId by rememberSaveable(initialColonyId) { mutableStateOf(initialColonyId) }
     var selectedAntId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // v2.0 — takip kamerası: seçili bireyin dünya konumuna zaman tabanlı yumuşak yaklaşma.
+    val cameraLockAntId = remember { mutableStateOf<Long?>(null) }
     var showRelations by rememberSaveable { mutableStateOf(false) }
     var focusedRelationKey by rememberSaveable { mutableStateOf<String?>(null) }
     var ambientOn by rememberSaveable { mutableStateOf(true) }
+    var photoMode by rememberSaveable { mutableStateOf(false) }
+    var showPheromones by rememberSaveable { mutableStateOf(false) }
     var sceneBump by remember { mutableIntStateOf(0) }
     var feedTrayOpen by rememberSaveable { mutableStateOf(false) }
     var feedKindName by rememberSaveable { mutableStateOf(FoodKind.SEEDS.name) }
@@ -235,6 +244,26 @@ fun LiveObserverScreen(
             }
         }
     }
+    // v2.0 — takip kamerası: seçili bireyi zaman tabanlı yumuşaklıkla izler.
+    LaunchedEffect(cameraLockAntId.value, scene, routesByColony, placements) {
+        if (cameraLockAntId.value == null) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (cameraLockAntId.value != null) {
+            withFrameNanos { now ->
+                val dt = ((now - last) / 1_000_000_000.0).toFloat().coerceIn(0f, 0.05f)
+                last = now
+                val target = locateAntSample(scene, routesByColony, placements, cameraLockAntId.value, animationTime)
+                if (target != null) {
+                    val alpha = 1f - kotlin.math.exp(-dt * 9f)
+                    camera.centerX += (target.worldX - camera.centerX) * alpha
+                    camera.centerY += (target.worldY - camera.centerY) * alpha
+                    val wantedZoom = camera.zoom.coerceIn(2.35f, 3.2f)
+                    camera.zoom += (wantedZoom - camera.zoom) * alpha
+                    camera.clamp()
+                }
+            }
+        }
+    }
     val nestKey = scene.colonies.joinToString("|") { "${it.id}:${it.nestCount}" }
     val nestLayers by produceState(
         initialValue = emptyMap<Long, ImageBitmap>(),
@@ -256,6 +285,12 @@ fun LiveObserverScreen(
                     List(4) { frame -> renderAntSprite(colony.index, role, frame, 4) }
                 }
             }
+        }
+    }
+    // v2.0 — gerçek 60×40 pheromone grid'inden düşük çözünürlüklü ısı haritası; yalnız açıkken üretilir.
+    val pheromoneBitmap by produceState<ImageBitmap?>(initialValue = null, scene, showPheromones) {
+        value = if (!showPheromones) null else withContext(Dispatchers.Default) {
+            renderPheromoneHeatmap(scene.colonies, scene.fieldWidth, scene.fieldHeight)
         }
     }
     val ambient = remember(world.seed) { buildAmbient(world.seed) }
@@ -308,7 +343,9 @@ fun LiveObserverScreen(
 
     // Kullanıcı herhangi bir yere dokunduğunda en yakın görsel karıncayı bul: bilgi gerçek bireyden.
     val onTap: (Offset) -> Unit = { tap ->
-        if (feedTrayOpen) {
+        if (photoMode) {
+            photoMode = false
+        } else if (feedTrayOpen) {
             // v1.4 — gözlemci besin bırakma kipinde: dokunulan dünya noktası saha hücresine çevrilir.
             val s = camera.scale()
             val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
@@ -340,10 +377,12 @@ fun LiveObserverScreen(
             )
             when (found) {
                 is TapHit.Ant -> {
+                    cameraLockAntId.value = null
                     selectedAntId = found.antId
                     selectedColonyId = found.colonyId
                 }
                 is TapHit.ColonyLabel -> {
+                    cameraLockAntId.value = null
                     selectedAntId = null
                     selectedColonyId = found.colonyId
                     val colonyIndex = scene.colonies.firstOrNull { it.id == found.colonyId }?.index ?: 0
@@ -357,6 +396,9 @@ fun LiveObserverScreen(
     val currentOnTap by rememberUpdatedState(onTap)
     // v1.4 — bir yuvanın üzerine basılı tut: o yuvanın içine canlı yakınlaş.
     val onLongPress: (Offset) -> Unit = { tap ->
+        if (photoMode) {
+            photoMode = false
+        } else {
         val s = camera.scale()
         val wx = camera.centerX + (tap.x - camera.viewW / 2f) / s
         val wy = camera.centerY + (tap.y - camera.viewH / 2f) / s
@@ -371,6 +413,7 @@ fun LiveObserverScreen(
             feedTrayOpen = false
             focusedRelationKey = null
             camera.focus(LiveWorldGeometry.siteX[nearest.index], LiveWorldGeometry.siteY[nearest.index] + 80f, 3.0f)
+        }
         }
     }
     val currentOnLongPress by rememberUpdatedState(onLongPress)
@@ -390,6 +433,7 @@ fun LiveObserverScreen(
                     .semantics { contentDescription = canvasDescription }
                     .pointerInput(camera) {
                         detectTransformGestures(panZoomLock = true) { centroid, pan, zoomChange, _ ->
+                            cameraLockAntId.value = null
                             camera.userTransform(centroid, pan, zoomChange)
                         }
                     }
@@ -444,6 +488,7 @@ fun LiveObserverScreen(
                             routesByColony = routesByColony,
                             nestLayers = nestLayers,
                             sprites = sprites,
+                            pheromoneBitmap = pheromoneBitmap,
                             ambient = ambient,
                             animationTime = animationTime,
                             nightFactor = nightFactor,
@@ -466,15 +511,18 @@ fun LiveObserverScreen(
                     ),
                 )
 
-                drawColonyLabels(
-                    scene, labelLayouts, selectedSceneColony?.id, placements, camera, widthPx, heightPx,
-                    edgePadPx, labelGapPx, labelCornerPx, labelDotPx, labelPadHPx, labelPadVPx,
-                    topSafePx, bottomSafePx,
-                )
+                if (!photoMode) {
+                    drawColonyLabels(
+                        scene, labelLayouts, selectedSceneColony?.id, placements, camera, widthPx, heightPx,
+                        edgePadPx, labelGapPx, labelCornerPx, labelDotPx, labelPadHPx, labelPadVPx,
+                        topSafePx, bottomSafePx,
+                    )
+                }
             }
         }
 
         // ---- Üst bilgi katmanı: marka, saat, eski saha defteri sloganı ----
+        if (!photoMode) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -531,6 +579,29 @@ fun LiveObserverScreen(
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
                     )
                 }
+                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = { showPheromones = !showPheromones },
+                    modifier = Modifier.size(36.dp).testTag("live_pheromone_toggle"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BlurOn,
+                        contentDescription = text(R.string.live_pheromones),
+                        tint = if (showPheromones) Amber else PaperLight.copy(alpha = 0.55f),
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                IconButton(
+                    onClick = { photoMode = true },
+                    modifier = Modifier.size(36.dp).testTag("live_photo_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoCamera,
+                        contentDescription = text(R.string.live_photo),
+                        tint = PaperLight.copy(alpha = 0.82f),
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(3.dp))
             Text(
@@ -568,7 +639,10 @@ fun LiveObserverScreen(
             }
         }
 
+        }
+
         // ---- Alt katman: incelenen birey kartı, koloni çipleri, ipucu ----
+        if (!photoMode) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -583,7 +657,13 @@ fun LiveObserverScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             selectedAntInfo?.let { info ->
-                InspectorCard(info, language, onClose = { selectedAntId = null })
+                InspectorCard(
+                    info, language, onClose = { selectedAntId = null; cameraLockAntId.value = null },
+                    onFollow = {
+                        cameraLockAntId.value = selectedAntId
+                        selectedColonyId = info.colony.id
+                    },
+                )
                 Spacer(Modifier.height(8.dp))
             }
             selectedSceneColony?.let { current ->
@@ -771,6 +851,7 @@ fun LiveObserverScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        }
 
         if (showRelations && selectedSceneColony != null) {
             RelationsPanel(
@@ -867,6 +948,8 @@ private data class SceneColony(
     val nestCount: Int,
     val adults: Int,
     val brood: Int,
+    val trail: FloatArray,
+    val alarm: FloatArray,
 )
 
 private data class SceneFood(val worldX: Float, val worldY: Float, val kind: FoodKind, val fullness: Float, val offered: Boolean = false)
@@ -904,7 +987,62 @@ private data class SceneSnapshot(
     val foods: List<SceneFood>,
     val relations: List<SceneRelation>,
     val routeKey: Int,
+    val fieldWidth: Int = 60,
+    val fieldHeight: Int = 40,
 )
+
+private fun renderPheromoneHeatmap(colonies: List<SceneColony>, width: Int = 60, height: Int = 40): ImageBitmap {
+    val pixels = IntArray(width * height)
+    for (i in pixels.indices) {
+        var strongestTrail = 0f; var strongestAlarm = 0f; var trailPalette = 0; var alarmPalette = 0
+        for (colony in colonies) {
+            val t = colony.trail.getOrElse(i) { 0f }
+            if (t > strongestTrail) { strongestTrail = t; trailPalette = colony.index }
+            val a = colony.alarm.getOrElse(i) { 0f }
+            if (a > strongestAlarm) { strongestAlarm = a; alarmPalette = colony.index }
+        }
+        val trail = (strongestTrail / 6f).coerceIn(0f, 1f)
+        val alarm = (strongestAlarm / 3f).coerceIn(0f, 1f)
+        if (trail < 0.02f && alarm < 0.02f) continue
+        var r = 0f; var g = 0f; var b = 0f; var alpha = 0f
+        if (trail >= 0.02f) {
+            val glow = livePalette(trailPalette).glow
+            r += glow.red * trail * 0.8f; g += glow.green * trail * 0.8f; b += glow.blue * trail * 0.8f
+            alpha = maxOf(alpha, trail * 0.82f)
+        }
+        if (alarm >= 0.02f) {
+            // Alarm/savaş izi: kızıldan kehrebe; diğer izlerle üst üste gelince parlak kalır.
+            r += 0.95f * alarm; g += 0.33f * alarm; b += 0.22f * alarm
+            alpha = maxOf(alpha, alarm * 0.9f)
+        }
+        val ar = (r / (r + g + b).coerceAtLeast(0.001f) * 255f * 0.95f).toInt()
+        val ag = (g / (r + g + b).coerceAtLeast(0.001f) * 255f * 0.95f).toInt()
+        val ab = (b / (r + g + b).coerceAtLeast(0.001f) * 255f * 0.95f).toInt()
+        pixels[i] = android.graphics.Color.argb((alpha * 255f).toInt().coerceIn(0, 255), ar.coerceIn(0, 255), ag.coerceIn(0, 255), ab.coerceIn(0, 255))
+    }
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+    return bitmap.asImageBitmap()
+}
+
+/** Takip kamerası için bir bireyin güncel görsel örneğini bulur (çizimle aynı örnekleyici). */
+private fun locateAntSample(
+    scene: SceneSnapshot,
+    routesByColony: Map<Long, List<LiveAntRoute>>,
+    placements: Map<Long, NestPlacement>,
+    antId: Long?,
+    time: Float,
+): SampledAntWorld? {
+    if (antId == null) return null
+    for (colony in scene.colonies) {
+        val routes = routesByColony[colony.id] ?: continue
+        val route = routes.firstOrNull { it.id == antId } ?: continue
+        val placement = placements[colony.id] ?: continue
+        val ordinal = if (route.onSurface) routes.takeWhile { it !== route }.count { it.onSurface } else 0
+        return LiveAntAnimator.sample(route, time, placement, ordinal)
+    }
+    return null
+}
 
 private fun buildScene(world: WorldState): SceneSnapshot {
     val colonies = world.colonies.mapIndexed { i, colony ->
@@ -913,6 +1051,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
             id = colony.id, index = index, nest = colony.nest,
             seeds = colony.ants.map { LiveAntSeedSource(it.id, it.role, it.task, it.position, it.fieldPosition) },
             nestCount = colony.nest.countAll(), adults = colony.counts.adults, brood = colony.broodCount,
+            trail = colony.pheromones.trail.copyOf(), alarm = colony.pheromones.alarm.copyOf(),
         )
     }
     val ground = world.ground
@@ -951,7 +1090,7 @@ private fun buildScene(world: WorldState): SceneSnapshot {
         }
     }
     val routeKey = colonies.joinToString("|") { "${it.id}:${it.nestCount}:${it.seeds.hashCode()}" }.hashCode()
-    return SceneSnapshot(colonies, foods, relations, routeKey)
+    return SceneSnapshot(colonies, foods, relations, routeKey, ground.width, ground.height)
 }
 
 private data class InspectedAnt(val colony: Colony, val ant: Ant, val speciesIndex: Int)
@@ -1012,11 +1151,25 @@ private fun DrawScope.drawWorld(
     routesByColony: Map<Long, List<LiveAntRoute>>,
     nestLayers: Map<Long, ImageBitmap>,
     sprites: Map<Long, Map<AntRole, List<ImageBitmap>>>,
+    pheromoneBitmap: ImageBitmap? = null,
     ambient: Ambient,
     animationTime: Float,
     nightFactor: Float,
     cameraScale: Float,
 ) {
+    if (pheromoneBitmap != null) {
+        // v2.0: 60×40 gerçek pheromone grid'inden üretilen ısı haritası, saha koordinatına ölçeklenir.
+        drawImage(
+            image = pheromoneBitmap,
+            dstOffset = IntOffset(130, 250),
+            dstSize = IntSize(
+                (LiveWorldGeometry.WORLD_WIDTH - 260f).roundToInt(),
+                (LiveWorldGeometry.WORLD_HEIGHT - 500f).roundToInt(),
+            ),
+            filterQuality = FilterQuality.Medium,
+            alpha = 0.82f,
+        )
+    }
     // 1) Bölge halesi: tür renginde, organik kıyılı, hafif nabız gibi soluyan alanlar
     for (colony in scene.colonies.sortedBy { if (it.id == selectedColonyId) 1 else 0 }) {
         val palette = livePalette(colony.index)
@@ -1469,7 +1622,12 @@ private fun DrawScope.drawColonyLabels(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun InspectorCard(info: InspectedAnt, language: com.formicarium.app.i18n.AppLanguage, onClose: () -> Unit) {
+private fun InspectorCard(
+    info: InspectedAnt,
+    language: com.formicarium.app.i18n.AppLanguage,
+    onClose: () -> Unit,
+    onFollow: (() -> Unit)? = null,
+) {
     val palette = livePalette(info.speciesIndex)
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -1505,6 +1663,22 @@ private fun InspectorCard(info: InspectedAnt, language: com.formicarium.app.i18n
                     style = MaterialTheme.typography.bodySmall,
                     color = PaperLight.copy(alpha = 0.76f),
                 )
+            }
+            if (onFollow != null) {
+                Surface(
+                    onClick = onFollow,
+                    shape = RoundedCornerShape(50),
+                    color = palette.glow.copy(alpha = 0.18f),
+                    contentColor = palette.glow,
+                    modifier = Modifier.testTag("live_follow_button"),
+                ) {
+                    Text(
+                        text = text(R.string.live_follow),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                    )
+                }
+                Spacer(Modifier.width(2.dp))
             }
             IconButton(onClick = onClose, modifier = Modifier.size(45.dp).testTag("live_inspector_close")) {
                 Icon(Icons.Rounded.Close, contentDescription = text(R.string.live_close_ant), tint = PaperLight.copy(alpha = 0.8f))

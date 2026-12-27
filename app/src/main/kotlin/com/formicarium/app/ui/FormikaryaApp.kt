@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -55,6 +56,8 @@ import com.formicarium.app.ui.screens.LiveObserverScreen
 import com.formicarium.app.ui.screens.SettingsScreen
 import com.formicarium.app.ui.screens.SpeciesScreen
 import com.formicarium.app.ui.screens.TimelineScreen
+import com.formicarium.app.simulation.OfflineSummary
+import com.formicarium.domain.model.WorldState
 import com.formicarium.app.ui.theme.PaperLight
 import com.formicarium.app.ui.theme.SoilDeep
 import com.formicarium.app.ui.theme.SoilMid
@@ -170,6 +173,17 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        ui.offlineSummary?.let { summary ->
+            OfflineSummaryDialog(
+                summary = summary,
+                world = liveWorld,
+                onDismiss = viewModel::dismissOfflineSummary,
+                onOpenJournal = {
+                    viewModel.dismissOfflineSummary()
+                    selectedTab = MainTab.TIMELINE
+                },
+            )
+        }
     }
 }
 
@@ -252,4 +266,48 @@ private fun CatchUpOverlay(remaining: Long, total: Long, modifier: Modifier = Mo
             )
         }
     }
+}
+
+@Composable
+private fun OfflineSummaryDialog(
+    summary: OfflineSummary,
+    world: WorldState?,
+    onDismiss: () -> Unit,
+    onOpenJournal: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("offline_summary_dialog"),
+        title = { Text(text(R.string.offline_summary_title), style = MaterialTheme.typography.headlineMedium) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = text(R.string.offline_summary_subtitle).
+                        format(java.util.Locale.getDefault(), summary.simDays, summary.totalTicks),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                summary.colonies.forEach { change ->
+                    val name = world?.colony(change.colonyId)?.profile?.let {
+                        if (language == com.formicarium.app.i18n.AppLanguage.TR) it.commonNameTr else it.commonNameEn
+                    } ?: "#${change.colonyId}"
+                    val adult = if (change.adultDelta >= 0) "+${change.adultDelta}" else change.adultDelta.toString()
+                    val brood = if (change.broodDelta >= 0) "+${change.broodDelta}" else change.broodDelta.toString()
+                    Text(
+                        text = text(R.string.offline_summary_colony).format(name, adult, brood),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(text(R.string.offline_summary_war).format(summary.warStarts), style = MaterialTheme.typography.bodySmall)
+                Text(text(R.string.offline_summary_truce).format(summary.truces), style = MaterialTheme.typography.bodySmall)
+                Text(text(R.string.offline_summary_nuptial).format(summary.nuptialFlights), style = MaterialTheme.typography.bodySmall)
+                Text(text(R.string.offline_summary_queen).format(summary.queenDeaths), style = MaterialTheme.typography.bodySmall)
+                Text(text(R.string.offline_summary_diapause).format(summary.diapauseEntries, summary.diapauseExits), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onOpenJournal) { Text(text(R.string.offline_summary_open_journal)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(text(R.string.offline_summary_close)) } },
+    )
 }

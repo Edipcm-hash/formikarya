@@ -104,7 +104,8 @@ abstract class FormicariumDatabase : RoomDatabase() {
 
         fun open(context: Context): FormicariumDatabase =
             Room.databaseBuilder(context.applicationContext, FormicariumDatabase::class.java, NAME)
-                .fallbackToDestructiveMigration(dropAllTables = true)
+                // v2.0: kullanıcı dünyası asla yıkıcı göçle silinmez. Şema değişiklikleri
+                // açık Migration nesneleriyle yazılır; bilinmeyen sürüm veriyi koruyarak hata verir.
                 .build()
     }
 }

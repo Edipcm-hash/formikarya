@@ -28,6 +28,7 @@ class FormikaryaViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun retry() = container.controller.retry()
+    fun dismissOfflineSummary() = container.controller.dismissOfflineSummary()
     fun offerFood(kind: FoodKind, x: Int, y: Int, amountWde: Double) =
         container.controller.offerFood(kind, x, y, amountWde)
 
