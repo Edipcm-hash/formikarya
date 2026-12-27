@@ -6,6 +6,8 @@
 > Baz alınan sürüm: **v1.4.0**, commit `0c49406` (`main` temiz)  
 > Bu belge uygulama değil, 2.0 için karar ve teslim planıdır. Tahminler üç kişilik çekirdek ekip (Android/Compose, simülasyon/motor, grafik/3B) + yarı zamanlı ürün/QA varsayımıyla verilmiştir.
 
+> İlgili belge: [v2.0 yapay zekâ promptunun bağımsız incelemesi](formikarya-2.0-prompt-review.md). Oradaki düzeltmelerle ekosistem ve sinematik fikirleri bu planın v1.5 ve 2.0 fazlarına yerleştirilmiştir.
+
 ---
 
 ## 0. Yönetici özeti
