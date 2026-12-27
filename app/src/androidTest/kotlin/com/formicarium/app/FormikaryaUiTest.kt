@@ -43,7 +43,7 @@ class FormikaryaUiTest {
         waitForTag("screen_settings")
         compose.onNodeWithTag("language_en").performClick()
         waitForText("Quiet controls")
-        compose.onNodeWithTag("tab_home").performClick()
+        compose.onNodeWithTag("tab_field").performClick()
         waitForTag("screen_home")
     }
 
@@ -100,11 +100,15 @@ class FormikaryaUiTest {
 
     @Test
     fun timelineAndSpeciesTabsRenderContentAndOfflineTrivia() {
-        compose.onNodeWithTag("tab_timeline").performClick()
+        compose.onNodeWithTag("tab_journal").performClick()
+        waitForTag("screen_journal")
         waitForTag("screen_timeline")
         compose.onNodeWithText("The colony diary").assertExists()
 
-        compose.onNodeWithTag("tab_species").performClick()
+        compose.onNodeWithTag("tab_atlas").performClick()
+        waitForTag("screen_atlas")
+        compose.onNodeWithTag("atlas_colonies_list").assertExists()
+        compose.onNodeWithTag("atlas_tab_species").performClick()
         waitForTag("screen_species")
         compose.onNodeWithText("Six real neighbours").assertExists()
         compose.onNodeWithTag("trivia_card").assertExists()
@@ -124,7 +128,7 @@ class FormikaryaUiTest {
         compose.onNodeWithTag("language_tr").performClick()
         waitForText("Sessiz kumandalar")
 
-        compose.onNodeWithTag("tab_home").performClick()
+        compose.onNodeWithTag("tab_field").performClick()
         waitForText("Ortak dış alan")
 
         compose.onNodeWithTag("tab_settings").performClick()

@@ -59,7 +59,11 @@ import com.formicarium.domain.species.SpeciesCatalog
 import com.formicarium.domain.model.SpeciesProfile
 
 @Composable
-fun SpeciesScreen(triviaRepository: TriviaRepository, modifier: Modifier = Modifier) {
+fun SpeciesScreen(
+    triviaRepository: TriviaRepository,
+    modifier: Modifier = Modifier,
+    applyTopInset: Boolean = true,
+) {
     val language = LocalAppLanguage.current
     val facts by produceState<List<TriviaFact>?>(initialValue = null, triviaRepository) {
         value = triviaRepository.interesting()
@@ -76,7 +80,7 @@ fun SpeciesScreen(triviaRepository: TriviaRepository, modifier: Modifier = Modif
         }
     }
     LazyColumn(
-        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_species"),
+        modifier = modifier.fillMaxSize().then(if (applyTopInset) Modifier.statusBarsPadding() else Modifier).testTag("screen_species"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

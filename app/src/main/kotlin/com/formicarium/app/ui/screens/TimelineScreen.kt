@@ -70,7 +70,7 @@ enum class TimelineFilter(val labelRes: Int, val categories: Set<EventCategory>?
 }
 
 @Composable
-fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier) {
+fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier, applyTopInset: Boolean = true) {
     val language = LocalAppLanguage.current
     var filter by rememberSaveable { mutableStateOf(TimelineFilter.ALL) }
     val listState = rememberLazyListState()
@@ -81,7 +81,7 @@ fun TimelineScreen(world: WorldState, modifier: Modifier = Modifier) {
     }
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize().statusBarsPadding().testTag("screen_timeline"),
+        modifier = modifier.fillMaxSize().then(if (applyTopInset) Modifier.statusBarsPadding() else Modifier).testTag("screen_timeline"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

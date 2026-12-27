@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -56,6 +59,8 @@ import com.formicarium.app.ui.screens.LiveObserverScreen
 import com.formicarium.app.ui.screens.SettingsScreen
 import com.formicarium.app.ui.screens.SpeciesScreen
 import com.formicarium.app.ui.screens.TimelineScreen
+import com.formicarium.app.ui.screens.AtlasScreen
+import com.formicarium.app.ui.screens.JournalScreen
 import com.formicarium.app.simulation.OfflineSummary
 import com.formicarium.domain.model.WorldState
 import com.formicarium.app.ui.theme.PaperLight
@@ -64,9 +69,9 @@ import com.formicarium.app.ui.theme.SoilMid
 import java.util.Locale
 
 enum class MainTab(val icon: ImageVector, val labelRes: Int) {
-    HOME(Icons.Rounded.Home, R.string.nav_home),
-    TIMELINE(Icons.Rounded.History, R.string.nav_timeline),
-    SPECIES(Icons.Rounded.BugReport, R.string.nav_species),
+    FIELD(Icons.Rounded.Home, R.string.nav_field),
+    ATLAS(Icons.Rounded.BugReport, R.string.nav_atlas),
+    JOURNAL(Icons.Rounded.History, R.string.nav_journal),
     SETTINGS(Icons.Rounded.Tune, R.string.nav_settings),
 }
 
@@ -77,7 +82,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
     val notificationGranted by viewModel.notificationGranted.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val container = remember(context) { (context.applicationContext as FormikaryaApplication).container }
-    var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.FIELD) }
     var selectedColonyId by rememberSaveable { mutableStateOf<Long?>(null) }
     var liveColonyId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -98,7 +103,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    BackHandler(enabled = selectedTab != MainTab.HOME) { selectedTab = MainTab.HOME }
+                    BackHandler(enabled = selectedTab != MainTab.FIELD) { selectedTab = MainTab.FIELD }
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = MaterialTheme.colorScheme.background,
@@ -127,7 +132,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                     ) { padding ->
                         Box(Modifier.fillMaxSize().padding(padding)) {
                             when (selectedTab) {
-                                MainTab.HOME -> HomeScreen(
+                                MainTab.FIELD -> HomeScreen(
                                     ui = ui, prefs = prefs, world = world,
                                     onRate = viewModel::setRate,
                                     onColony = { selectedColonyId = it },
@@ -136,8 +141,11 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                             ?: world.colonies.firstOrNull()?.id
                                     },
                                 )
-                                MainTab.TIMELINE -> TimelineScreen(world)
-                                MainTab.SPECIES -> SpeciesScreen(container.triviaRepository)
+                                MainTab.ATLAS -> AtlasScreen(
+                                    world = world, triviaRepository = container.triviaRepository,
+                                    onColony = { selectedColonyId = it }, modifier = Modifier.fillMaxSize(),
+                                )
+                                MainTab.JOURNAL -> JournalScreen(world, container.triviaRepository, Modifier.fillMaxSize())
                                 MainTab.SETTINGS -> SettingsScreen(
                                     prefs = prefs, world = world,
                                     onLanguage = viewModel::setLanguage,
@@ -180,7 +188,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                 onDismiss = viewModel::dismissOfflineSummary,
                 onOpenJournal = {
                     viewModel.dismissOfflineSummary()
-                    selectedTab = MainTab.TIMELINE
+                    selectedTab = MainTab.JOURNAL
                 },
             )
         }
@@ -276,38 +284,54 @@ private fun OfflineSummaryDialog(
     onOpenJournal: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.testTag("offline_summary_dialog"),
-        title = { Text(text(R.string.offline_summary_title), style = MaterialTheme.typography.headlineMedium) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = text(R.string.offline_summary_subtitle).
-                        format(java.util.Locale.getDefault(), summary.simDays, summary.totalTicks),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                summary.colonies.forEach { change ->
-                    val name = world?.colony(change.colonyId)?.profile?.let {
-                        if (language == com.formicarium.app.i18n.AppLanguage.TR) it.commonNameTr else it.commonNameEn
-                    } ?: "#${change.colonyId}"
-                    val adult = if (change.adultDelta >= 0) "+${change.adultDelta}" else change.adultDelta.toString()
-                    val brood = if (change.broodDelta >= 0) "+${change.broodDelta}" else change.broodDelta.toString()
-                    Text(
-                        text = text(R.string.offline_summary_colony).format(name, adult, brood),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+    // Modal olmayan üst kart: okuma sırasında dünyayı engellemez, yalnız Daha sonra/Kapat ile kapanır.
+    Box(
+        modifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 44.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shadowElevation = 10.dp,
+            modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).testTag("offline_summary_dialog"),
+        ) {
+            Column(Modifier.padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text(R.string.offline_summary_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss, modifier = Modifier.testTag("offline_summary_close")) {
+                        Text(text(R.string.offline_summary_close))
+                    }
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(text(R.string.offline_summary_war).format(summary.warStarts), style = MaterialTheme.typography.bodySmall)
-                Text(text(R.string.offline_summary_truce).format(summary.truces), style = MaterialTheme.typography.bodySmall)
-                Text(text(R.string.offline_summary_nuptial).format(summary.nuptialFlights), style = MaterialTheme.typography.bodySmall)
-                Text(text(R.string.offline_summary_queen).format(summary.queenDeaths), style = MaterialTheme.typography.bodySmall)
-                Text(text(R.string.offline_summary_diapause).format(summary.diapauseEntries, summary.diapauseExits), style = MaterialTheme.typography.bodySmall)
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = text(R.string.offline_summary_subtitle, summary.simDays, summary.totalTicks),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                    // 24 kolonide kart taşmasın: nüfusu değişen ilk 8 koloni özetlenir.
+                    summary.colonies.filter { it.adultDelta != 0 || it.broodDelta != 0 }.take(8).forEach { change ->
+                        val name = world?.colony(change.colonyId)?.profile?.let {
+                            if (language == com.formicarium.app.i18n.AppLanguage.TR) it.commonNameTr else it.commonNameEn
+                        } ?: "#${change.colonyId}"
+                        val adult = if (change.adultDelta >= 0) "+${change.adultDelta}" else change.adultDelta.toString()
+                        val brood = if (change.broodDelta >= 0) "+${change.broodDelta}" else change.broodDelta.toString()
+                        Text(text = text(R.string.offline_summary_colony, name, adult, brood), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(text = text(R.string.offline_summary_war, summary.warStarts), style = MaterialTheme.typography.bodySmall)
+                    Text(text = text(R.string.offline_summary_truce, summary.truces), style = MaterialTheme.typography.bodySmall)
+                    Text(text = text(R.string.offline_summary_nuptial, summary.nuptialFlights), style = MaterialTheme.typography.bodySmall)
+                    Text(text = text(R.string.offline_summary_queen, summary.queenDeaths), style = MaterialTheme.typography.bodySmall)
+                    Text(text = text(R.string.offline_summary_diapause, summary.diapauseEntries, summary.diapauseExits), style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = onOpenJournal, modifier = Modifier.testTag("offline_summary_open_journal")) {
+                    Text(text(R.string.offline_summary_open_journal))
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = onOpenJournal) { Text(text(R.string.offline_summary_open_journal)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text(R.string.offline_summary_close)) } },
-    )
+        }
+    }
 }
