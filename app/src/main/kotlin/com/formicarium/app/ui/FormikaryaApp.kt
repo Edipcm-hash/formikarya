@@ -165,7 +165,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                 )
                                 MainTab.JOURNAL -> JournalScreen(world, container.triviaRepository, Modifier.fillMaxSize())
                                 MainTab.SETTINGS -> SettingsScreen(
-                                    prefs = prefs, world = world,
+                                    prefs = prefs, frame = frame ?: WorldFrame.EMPTY,
                                     onLanguage = viewModel::setLanguage,
                                     onRate = viewModel::setRate,
                                     onNotifications = viewModel::setNotificationsEnabled,

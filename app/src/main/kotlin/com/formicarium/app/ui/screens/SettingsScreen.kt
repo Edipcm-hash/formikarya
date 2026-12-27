@@ -37,12 +37,12 @@ import com.formicarium.app.ui.components.SoftCard
 import com.formicarium.app.ui.formatNumber
 import com.formicarium.app.ui.text
 import com.formicarium.domain.model.ObservationRate
-import com.formicarium.domain.model.WorldState
+import com.formicarium.snapshot.WorldFrame
 
 @Composable
 fun SettingsScreen(
     prefs: AppPreferences,
-    world: WorldState,
+    frame: WorldFrame,
     onLanguage: (String) -> Unit,
     onRate: (ObservationRate) -> Unit,
     onNotifications: (Boolean) -> Unit,
@@ -180,12 +180,12 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(text(R.string.settings_seed).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(3.dp))
-                        Text(world.seed.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(frame.seed.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(text(R.string.settings_tick).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(3.dp))
-                        Text(formatNumber(world.tick, language), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(formatNumber(frame.tick, language), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

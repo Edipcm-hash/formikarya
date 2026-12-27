@@ -2,12 +2,12 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, izleyebildiğiniz ama kontrol edemediğiniz canlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-2.0.8-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.9-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Sürüm notları 2.0.8](docs/release-notes-v2.0.8.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
+[English README](README.en.md) · [Sürüm notları 2.0.9](docs/release-notes-v2.0.9.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
@@ -26,7 +26,7 @@
 
 ## Kurulum
 
-1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.8.apk` dosyasını indirin.
+1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.9.apk` dosyasını indirin.
 2. Android’in bilinmeyen kaynaklardan uygulama yüklemeye izin vermesini gerekirse açın.
 3. İlk açılışta yeni 24 kolonili dünya kurulur. Uygulamayı kapatabilirsiniz; geri döndüğünüzde geçen sim zamanı toplu işlenir.
 
@@ -56,7 +56,7 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 
 - Nest Lens, Compose perspektifli 3B dioramadır; Filament poligonal mesh değildir.
 - LOD ağırlıklı olarak render katmanındadır; motor 24 koloniyi ayrıntılı simüle eder.
-- WorldFrame geçişi yalnız Atlas’ta tamamlandı; diğer ekranlar hâlâ mutable dünyayı okuyor. Ayrı tasarım sistemi/tablet düzeni tamamlanmadı.
+- WorldFrame geçişi Atlas ve Ayarlar’da tamamlandı; diğer ekranlar hâlâ mutable dünyayı okuyor. Ayrı tasarım sistemi/tablet düzeni tamamlanmadı.
 - İlginç not havuzu 2.0.1’de 122 kaynaklı nota çıktı; 2.0.0 APK’sında 32’ydi.
 - Macrobenchmark eklendi: emülatörde soğuk açılışta **ilk kare** medyanı 1.120 ms; bu dünyanın yüklenme süresi değil. Yazılım GPU’lu emülatörde canlı dünya 20 sn ölçümü ~41,2 FPS, p50 44 ms (60 FPS hedefi hâlâ karşılanmadı). Ayrıntı: [Macrobenchmark](docs/macrobenchmark-v2.0.6.md), [performans ölçümü](docs/performance-v2.0.5.md). Dünyanın hazır olması emülatörde 30–40 s sürdü ve bu süre ölçülmedi.
 - v1.4 kayıtlarının 24 koloniye göçü gerçek eski snapshot fixture’ıyla test edildi.
@@ -64,11 +64,11 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 
 ## APK
 
-`artifacts/formikarya-v2.0.8.apk` · 14.142.625 bayt
+`artifacts/formikarya-v2.0.9.apk` · 14.142.625 bayt
 
-SHA-256: `aafecab994e11f3e6a93ce181f11c5ef2c9b5f99301bc1d72bea863c167caab1`
+SHA-256: `5fac20ac0608978aa905a1269201ce77f35097d6f766f27e4d1460a653ad7970`
 
-Paket: `com.formicarium.app` · versionName `2.0.8` · versionCode `14` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
+Paket: `com.formicarium.app` · versionName `2.0.9` · versionCode `15` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
 
 ## Lisans
 
