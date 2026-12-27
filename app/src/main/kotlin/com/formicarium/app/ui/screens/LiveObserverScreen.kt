@@ -1407,8 +1407,19 @@ private fun DrawScope.drawWorld(
         )
     }
 
-    // 1b) Komşuluk bağları: gerilim, sürtüşme, savaş ve ateşkes haritanın üzerine çizilir.
-    drawRelationLines(scene.relations, selectedColonyId, focusedRelationKey, animationTime)
+    // 1b) Komşuluk bağları: uzak LOD'de yalnız en gergin altı bağ/aktif savaş çizilir.
+    val relationLines = if (farLod) {
+        scene.relations.asSequence()
+            .filter {
+                it.phase == RivalryPhase.WAR || it.phase == RivalryPhase.TRUCE ||
+                    (selectedColonyId != null && it.involves(selectedColonyId) &&
+                        (it.phase == RivalryPhase.TENSION || it.phase == RivalryPhase.SKIRMISH))
+            }
+            .sortedByDescending { it.hostility }
+            .take(6)
+            .toList()
+    } else scene.relations
+    drawRelationLines(relationLines, selectedColonyId, focusedRelationKey, animationTime)
 
     // 2) Yeraltı yuvaları: gerçek hücre haritalarından üretilmiş organik katmanlar
     for (colony in scene.colonies) {

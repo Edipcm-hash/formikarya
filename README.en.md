@@ -2,10 +2,10 @@
 
 **A world that runs on its own.** A living colony simulation of six real ant species that you can watch but cannot control.
 
-[![Version](https://img.shields.io/badge/version-2.0.4-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.5-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#tests)
 
-[Türkçe README](README.md) · [Release notes 2.0.4](docs/release-notes-v2.0.4.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
+[Türkçe README](README.md) · [Release notes 2.0.5](docs/release-notes-v2.0.5.md) · [QA 2.0.3 (Turkish)](docs/qa-v2.0.3.md) · [2.0 scope contract (Turkish)](docs/formikarya-2.0-kapsam-sozlesmesi.md)
 
 ![Formikarya promotional banner](docs/media/banner.png)
 
@@ -24,7 +24,7 @@
 
 ## Install
 
-Download `formikarya-v2.0.4.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
+Download `formikarya-v2.0.5.apk` from [Releases](https://github.com/Edipcm-hash/formikarya/releases). Android 8.0 (API 26)+. Build from source with JDK 21 and Android SDK 36.
 
 ## Tests
 
@@ -45,17 +45,17 @@ The full 2.0 scope contract is **not** complete in this release. See [release no
 - LOD is mostly at render level; the engine simulates all 24 colonies in detail.
 - WorldFrame migration, a separate design-system module and tablet layouts are incomplete.
 - The interesting-note pool grew to 122 sourced notes in 2.0.1 (it was 32 in the 2.0.0 APK).
-- No Macrobenchmark; a 20-second emulator run with a software GPU averaged ~36.9 FPS at p50 48 ms with the 2.0.4 far-view LOD (2.0.3: ~30 FPS/p50 61 ms), still missing the 60 FPS target. Details: [performance measurement (Turkish)](docs/performance-v2.0.4.md). First launch took 30–40 s on the emulator.
+- No Macrobenchmark; a 20-second emulator run with a software GPU averaged ~41.2 FPS at p50 44 ms with the 2.0.5 far-view LOD (2.0.3: ~30 FPS/p50 61 ms), still missing the 60 FPS target. Details: [performance measurement (Turkish)](docs/performance-v2.0.5.md). First launch took 30–40 s on the emulator.
 - Upgrading a v1.4 save to 24 colonies is covered by a real v1.4.0 codec-v2 snapshot fixture test.
 - Widget, PNG export, clip recording, keyboard shortcuts and extra species are deferred to 2.1.
 
 ## APK
 
-`artifacts/formikarya-v2.0.4.apk` · 14,142,097 bytes
+`artifacts/formikarya-v2.0.5.apk` · 14,142,097 bytes
 
-SHA-256: `e8d31fe0a6e31837c24a2f146c4676d6db56c8cefb5f30c8fe6f7e10c834339b`
+SHA-256: `6121d9edcd605d14d5219498e4fb6e13425e1e2bb5943ed5c4da2e95567e927a`
 
-Package `com.formicarium.app` · versionName `2.0.4` · versionCode `10` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
+Package `com.formicarium.app` · versionName `2.0.5` · versionCode `11` · minSdk 26 · targetSdk 36 · APK Signature Scheme v2. The 2.0.0 build remains under [previous releases](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0).
 
 ## License
 

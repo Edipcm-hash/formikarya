@@ -2,12 +2,12 @@
 
 **Kendi kendine işleyen bir dünya.** Altı gerçek karınca türünün, izleyebildiğiniz ama kontrol edemediğiniz canlı koloni simülasyonu.
 
-[![Version](https://img.shields.io/badge/version-2.0.4-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
+[![Version](https://img.shields.io/badge/version-2.0.5-E3AC56?style=flat-square&labelColor=1C231A)](https://github.com/Edipcm-hash/formikarya/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20%C2%B7%20API%2026%2B-44543A?style=flat-square&labelColor=1C231A)](#kurulum)
 [![Tests](https://img.shields.io/badge/tests-111%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Sürüm notları 2.0.4](docs/release-notes-v2.0.4.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
+[English README](README.en.md) · [Sürüm notları 2.0.5](docs/release-notes-v2.0.5.md) · [QA 2.0.3](docs/qa-v2.0.3.md) · [2.0 kapsam sözleşmesi](docs/formikarya-2.0-kapsam-sozlesmesi.md) · [Mimari](docs/architecture.md)
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
@@ -26,7 +26,7 @@
 
 ## Kurulum
 
-1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.4.apk` dosyasını indirin.
+1. [Sürümler](https://github.com/Edipcm-hash/formikarya/releases) sayfasından `formikarya-v2.0.5.apk` dosyasını indirin.
 2. Android’in bilinmeyen kaynaklardan uygulama yüklemeye izin vermesini gerekirse açın.
 3. İlk açılışta yeni 24 kolonili dünya kurulur. Uygulamayı kapatabilirsiniz; geri döndüğünüzde geçen sim zamanı toplu işlenir.
 
@@ -58,17 +58,17 @@ CI, GitHub Actions üzerinde JVM testleri, lint ve emülatör instrumentation i�
 - LOD ağırlıklı olarak render katmanındadır; motor 24 koloniyi ayrıntılı simüle eder.
 - WorldFrame geçişi ve ayrı tasarım sistemi/tablet düzeni tamamlanmadı.
 - İlginç not havuzu 2.0.1’de 122 kaynaklı nota çıktı; 2.0.0 APK’sında 32’ydi.
-- Macrobenchmark yok; yazılım GPU’lu emülatörde canlı dünya 20 sn ölçümü 2.0.4 uzak LOD ile ~36,9 FPS, p50 48 ms (60 FPS hedefi hâlâ karşılanmadı; 2.0.3’te ~30 FPS/p50 61 ms idi). Ayrıntı: [performans ölçümü](docs/performance-v2.0.4.md). İlk açılış emülatörde 30–40 s sürdü.
+- Macrobenchmark yok; yazılım GPU’lu emülatörde canlı dünya 20 sn ölçümü 2.0.5 uzak LOD ile ~41,2 FPS, p50 44 ms (60 FPS hedefi hâlâ karşılanmadı; 2.0.3’te ~30 FPS/p50 61 ms idi). Ayrıntı: [performans ölçümü](docs/performance-v2.0.5.md). İlk açılış emülatörde 30–40 s sürdü.
 - v1.4 kayıtlarının 24 koloniye göçü gerçek eski snapshot fixture’ıyla test edildi.
 - Widget, PNG dışa aktarma, klip, klavye kısayolları ve ek türler 2.1’e bırakıldı.
 
 ## APK
 
-`artifacts/formikarya-v2.0.4.apk` · 14.142.097 bayt
+`artifacts/formikarya-v2.0.5.apk` · 14.142.097 bayt
 
-SHA-256: `e8d31fe0a6e31837c24a2f146c4676d6db56c8cefb5f30c8fe6f7e10c834339b`
+SHA-256: `6121d9edcd605d14d5219498e4fb6e13425e1e2bb5943ed5c4da2e95567e927a`
 
-Paket: `com.formicarium.app` · versionName `2.0.4` · versionCode `10` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
+Paket: `com.formicarium.app` · versionName `2.0.5` · versionCode `11` · minSdk 26 · targetSdk 36. APK Signature Scheme v2 ile imzalı. 2.0.0 sürümü [geçmiş sürümlerde](https://github.com/Edipcm-hash/formikarya/releases/tag/v2.0.0) durur.
 
 ## Lisans
 
