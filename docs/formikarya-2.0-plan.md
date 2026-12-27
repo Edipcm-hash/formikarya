@@ -8,6 +8,8 @@
 
 > İlgili belge: [v2.0 yapay zekâ promptunun bağımsız incelemesi](formikarya-2.0-prompt-review.md). Oradaki düzeltmelerle ekosistem ve sinematik fikirleri bu planın v1.5 ve 2.0 fazlarına yerleştirilmiştir.
 
+> Uygulama kapsamı ve fikir kaynakları: [Formikarya 2.0 kapsam sözleşmesi](formikarya-2.0-kapsam-sozlesmesi.md).
+
 ---
 
 ## 0. Yönetici özeti
