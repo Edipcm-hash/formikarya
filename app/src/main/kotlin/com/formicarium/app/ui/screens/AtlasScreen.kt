@@ -41,8 +41,9 @@ import com.formicarium.app.ui.theme.speciesAccent
 import com.formicarium.app.ui.theme.LocalFormikaryaSizing
 import com.formicarium.app.ui.theme.LocalFormikaryaSpacing
 import com.formicarium.domain.model.SpeciesId
-import com.formicarium.domain.model.WorldState
 import com.formicarium.domain.species.SpeciesCatalog
+import com.formicarium.snapshot.ColonyFrame
+import com.formicarium.snapshot.WorldFrame
 
 enum class AtlasTab(val labelRes: Int, val tag: String) {
     COLONIES(R.string.atlas_tab_colonies, "atlas_tab_colonies"),
@@ -67,7 +68,7 @@ private fun atlasSiteName(context: android.content.Context, worldIndex: Int): St
  */
 @Composable
 fun AtlasScreen(
-    world: WorldState,
+    frame: WorldFrame,
     triviaRepository: TriviaRepository,
     onColony: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -104,7 +105,7 @@ fun AtlasScreen(
             }
         }
         when (tab) {
-            AtlasTab.COLONIES -> ColoniesAtlas(world, language, onColony, Modifier.weight(1f))
+            AtlasTab.COLONIES -> ColoniesAtlas(frame, language, onColony, Modifier.weight(1f))
             AtlasTab.SPECIES -> SpeciesScreen(triviaRepository, Modifier.weight(1f), applyTopInset = false)
         }
     }
@@ -112,13 +113,14 @@ fun AtlasScreen(
 
 @Composable
 private fun ColoniesAtlas(
-    world: WorldState,
+    frame: WorldFrame,
     language: com.formicarium.app.i18n.AppLanguage,
     onColony: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val sorted = world.colonies.sortedWith(compareBy<com.formicarium.domain.model.Colony> { !it.alive }.thenByDescending { it.counts.adults })
+    // v2.0: Atlas artık değişmez WorldFrame'i okur; motorun mutable WorldState'ine erişemez.
+    val sorted = frame.colonies.sortedWith(compareBy<ColonyFrame> { !it.alive }.thenByDescending { it.adults })
     val spacing = LocalFormikaryaSpacing.current
     val sizing = LocalFormikaryaSizing.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -132,7 +134,7 @@ private fun ColoniesAtlas(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
                 items(count = sorted.size, key = { index -> sorted[index].id }) { index ->
-                    AtlasColonyCard(sorted[index], world, language, context, onColony)
+                    AtlasColonyCard(sorted[index], frame, language, context, onColony)
                 }
             }
         } else {
@@ -142,7 +144,7 @@ private fun ColoniesAtlas(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
                 itemsIndexed(sorted, key = { _, colony -> colony.id }) { _, colony ->
-                    AtlasColonyCard(colony, world, language, context, onColony)
+                    AtlasColonyCard(colony, frame, language, context, onColony)
                 }
             }
         }
@@ -151,17 +153,18 @@ private fun ColoniesAtlas(
 
 @Composable
 private fun AtlasColonyCard(
-    colony: com.formicarium.domain.model.Colony,
-    world: WorldState,
+    colony: ColonyFrame,
+    frame: WorldFrame,
     language: com.formicarium.app.i18n.AppLanguage,
     context: android.content.Context,
     onColony: (Long) -> Unit,
 ) {
             val sizing = LocalFormikaryaSizing.current
-            val index = SpeciesId.entries.indexOf(colony.profile.id).coerceAtLeast(0)
-            val worldIndex = world.colonies.indexOf(colony)
+            val profile = SpeciesCatalog.require(colony.species)
+            val index = SpeciesId.entries.indexOf(colony.species).coerceAtLeast(0)
+            val worldIndex = frame.colonies.indexOfFirst { it.id == colony.id }.coerceAtLeast(0)
             val accent = speciesAccent(index)
-            val common = if (language == com.formicarium.app.i18n.AppLanguage.TR) colony.profile.commonNameTr else colony.profile.commonNameEn
+            val common = if (language == com.formicarium.app.i18n.AppLanguage.TR) profile.commonNameTr else profile.commonNameEn
             Surface(
                 onClick = { onColony(colony.id) },
                 shape = RoundedCornerShape(sizing.cardCorner),
@@ -183,15 +186,15 @@ private fun AtlasColonyCard(
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "${colony.profile.binomial} · $common",
+                        text = "${profile.binomial} · $common",
                         style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                         color = accent,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        AtlasFact(text(R.string.live_label_adults).uppercase(), formatNumber(colony.counts.adults, language))
-                        AtlasFact(text(R.string.live_label_brood).uppercase(), formatNumber(colony.broodCount, language))
-                        AtlasFact(text(R.string.atlas_food).uppercase(), "${formatNumber(colony.foodTotalWde(), language)} WDE")
+                        AtlasFact(text(R.string.live_label_adults).uppercase(), formatNumber(colony.adults, language))
+                        AtlasFact(text(R.string.live_label_brood).uppercase(), formatNumber(colony.brood, language))
+                        AtlasFact(text(R.string.atlas_food).uppercase(), "${formatNumber(colony.foodTotalWde, language)} WDE")
                     }
                 }
             }

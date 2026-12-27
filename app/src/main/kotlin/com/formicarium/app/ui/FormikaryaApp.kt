@@ -65,6 +65,7 @@ import com.formicarium.app.ui.screens.SpeciesScreen
 import com.formicarium.app.ui.screens.TimelineScreen
 import com.formicarium.app.ui.screens.AtlasScreen
 import com.formicarium.app.ui.screens.JournalScreen
+import com.formicarium.snapshot.WorldFrame
 import com.formicarium.app.simulation.OfflineSummary
 import com.formicarium.domain.model.WorldState
 import com.formicarium.app.ui.theme.PaperLight
@@ -82,6 +83,7 @@ enum class MainTab(val icon: ImageVector, val labelRes: Int) {
 @Composable
 fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermission: () -> Unit) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val frame by viewModel.frames.collectAsStateWithLifecycle()
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val notificationGranted by viewModel.notificationGranted.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -158,7 +160,7 @@ fun FormikaryaApp(viewModel: FormikaryaViewModel, onRequestNotificationPermissio
                                     },
                                 )
                                 MainTab.ATLAS -> AtlasScreen(
-                                    world = world, triviaRepository = container.triviaRepository,
+                                    frame = frame ?: WorldFrame.EMPTY, triviaRepository = container.triviaRepository,
                                     onColony = { selectedColonyId = it }, modifier = Modifier.fillMaxSize(),
                                 )
                                 MainTab.JOURNAL -> JournalScreen(world, container.triviaRepository, Modifier.fillMaxSize())

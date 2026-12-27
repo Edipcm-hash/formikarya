@@ -7,6 +7,7 @@ import com.formicarium.app.data.AppPreferences
 import com.formicarium.app.simulation.AppUiState
 import com.formicarium.domain.model.ObservationRate
 import com.formicarium.domain.model.FoodKind
+import com.formicarium.snapshot.WorldFrame
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -15,6 +16,8 @@ class FormikaryaViewModel(application: Application) : AndroidViewModel(applicati
     private val container = (application as FormikaryaApplication).container
 
     val uiState: StateFlow<AppUiState> = container.controller.uiState
+    /** v2.0: Atlas gibi yeni yüzeyler bu değişmez kareyi okur; motorun dünyasına erişemez. */
+    val frames: StateFlow<WorldFrame?> = container.controller.frames
     val preferences: StateFlow<AppPreferences> = container.preferencesFlow
     val notificationGranted: StateFlow<Boolean> = container.notificationPermissionGranted
 
