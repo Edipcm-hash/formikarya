@@ -1435,8 +1435,8 @@ private fun DrawScope.drawWorld(
         drawRect(color = Color(0xFF030A17).copy(alpha = 0.36f * nightFactor), topLeft = Offset.Zero, size = Size(LiveWorldGeometry.WORLD_WIDTH, LiveWorldGeometry.WORLD_HEIGHT))
         for (colony in scene.colonies) {
             val palette = livePalette(colony.index)
-        val cx = LiveWorldGeometry.siteX[colony.siteIndex]
-        val cy = LiveWorldGeometry.siteY[colony.siteIndex] + 80f
+            val cx = LiveWorldGeometry.siteX[colony.siteIndex]
+            val cy = LiveWorldGeometry.siteY[colony.siteIndex] + 80f
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(palette.glow.copy(alpha = 0.10f * nightFactor), Color.Transparent),
