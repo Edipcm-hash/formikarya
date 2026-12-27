@@ -12,8 +12,8 @@ android {
         applicationId = "com.formicarium.app"
         minSdk = 26
         targetSdk = 36
-    versionCode = 11
-    versionName = "2.0.5"
+    versionCode = 12
+    versionName = "2.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
@@ -31,6 +31,14 @@ android {
     }
 
     buildTypes {
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
