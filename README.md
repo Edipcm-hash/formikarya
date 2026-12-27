@@ -9,7 +9,7 @@
 [![Tests](https://img.shields.io/badge/tests-95%20passing-44543A?style=flat-square&labelColor=1C231A)](#testler)
 [![License](https://img.shields.io/badge/license-MIT-E3AC56?style=flat-square&labelColor=1C231A)](LICENSE)
 
-[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu v1.4](docs/qa-v1.4.0.md) · [Sürüm notları](docs/release-notes-v1.4.0.md)
+[English README](README.en.md) · [Tüm ekran görüntüleri](docs/screenshots) · [Mimari](docs/architecture.md) · [Tür parametreleri](docs/species-parameters.md) · [QA raporu v1.4](docs/qa-v1.4.0.md) · [Sürüm notları](docs/release-notes-v1.4.0.md) · **[2.0 planı](docs/formikarya-2.0-plan.md)**
 
 ![Formikarya tanıtım görseli](docs/media/banner.png)
 
