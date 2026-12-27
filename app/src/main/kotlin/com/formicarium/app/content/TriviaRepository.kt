@@ -44,14 +44,16 @@ class TriviaRepository(context: Context) {
 
     private suspend fun loadFromAsset(): List<TriviaFact> = withContext(Dispatchers.IO) {
         val facts = ArrayList<TriviaFact>()
-        appContext.assets.open("trivia.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-            for (line in lines) {
-                if (line.isBlank() || line.startsWith("#")) continue
-                val parts = line.split('\t', limit = 4)
-                if (parts.size < 4) continue
-                val id = parts[0].toIntOrNull() ?: continue
-                if (parts[1].isBlank() || parts[2].isBlank()) continue
-                facts.add(TriviaFact(id, parts[1], parts[2], parts[3]))
+        for (assetName in listOf("trivia.tsv", "field_notes_v2.tsv")) {
+            appContext.assets.open(assetName).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                for (line in lines) {
+                    if (line.isBlank() || line.startsWith("#")) continue
+                    val parts = line.split('\t', limit = 4)
+                    if (parts.size < 4) continue
+                    val id = parts[0].toIntOrNull() ?: continue
+                    if (parts[1].isBlank() || parts[2].isBlank()) continue
+                    facts.add(TriviaFact(id, parts[1], parts[2], parts[3]))
+                }
             }
         }
         facts
